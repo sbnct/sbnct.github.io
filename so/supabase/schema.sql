@@ -15,11 +15,17 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   bio text NOT NULL DEFAULT '',
   avatar_url text NOT NULL DEFAULT '',
   is_verified boolean NOT NULL DEFAULT false,
+  banned_until timestamptz,
+  ban_reason text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS is_verified boolean NOT NULL DEFAULT false;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS banned_until timestamptz;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS ban_reason text NOT NULL DEFAULT '';
 
 UPDATE public.profiles
 SET is_verified = true
@@ -274,6 +280,22 @@ ALTER TABLE public.saved_collections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.saved_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
 
+CREATE OR REPLACE FUNCTION public.is_user_banned(p_user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE p.id = p_user_id
+      AND p.banned_until IS NOT NULL
+      AND p.banned_until > now()
+  );
+$$;
+
 -- Profiles Policies
 DROP POLICY IF EXISTS "Profiles are viewable by everyone" ON public.profiles;
 CREATE POLICY "Profiles are viewable by everyone"
@@ -288,8 +310,8 @@ CREATE POLICY "Users can insert their own profile"
 DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
 CREATE POLICY "Users can update their own profile"
   ON public.profiles FOR UPDATE
-  USING (auth.uid() = id)
-  WITH CHECK (auth.uid() = id);
+  USING (auth.uid() = id AND NOT public.is_user_banned(auth.uid()))
+  WITH CHECK (auth.uid() = id AND NOT public.is_user_banned(auth.uid()));
 
 -- Collections Policies
 DROP POLICY IF EXISTS "Users can view own or public collections" ON public.collections;
@@ -318,18 +340,18 @@ CREATE POLICY "Users can view own or public collections"
 DROP POLICY IF EXISTS "Users can create own collections" ON public.collections;
 CREATE POLICY "Users can create own collections"
   ON public.collections FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update own collections" ON public.collections;
 CREATE POLICY "Users can update own collections"
   ON public.collections FOR UPDATE
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()))
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete own collections" ON public.collections;
 CREATE POLICY "Users can delete own collections"
   ON public.collections FOR DELETE
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 -- Photos Policies
 DROP POLICY IF EXISTS "Public photos are viewable by all; private by owner" ON public.photos;
@@ -358,18 +380,18 @@ CREATE POLICY "Public photos are viewable by all; private by owner"
 DROP POLICY IF EXISTS "Users can insert own photos" ON public.photos;
 CREATE POLICY "Users can insert own photos"
   ON public.photos FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update own photos" ON public.photos;
 CREATE POLICY "Users can update own photos"
   ON public.photos FOR UPDATE
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()))
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete own photos" ON public.photos;
 CREATE POLICY "Users can delete own photos"
   ON public.photos FOR DELETE
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 -- Photo Likes Policies
 DROP POLICY IF EXISTS "Likes are viewable by everyone" ON public.photo_likes;
@@ -380,12 +402,12 @@ CREATE POLICY "Likes are viewable by everyone"
 DROP POLICY IF EXISTS "Authenticated users can like photos" ON public.photo_likes;
 CREATE POLICY "Authenticated users can like photos"
   ON public.photo_likes FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can remove own likes" ON public.photo_likes;
 CREATE POLICY "Users can remove own likes"
   ON public.photo_likes FOR DELETE
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 -- Subscriptions Policies
 DROP POLICY IF EXISTS "Subscriptions are viewable by everyone" ON public.subscriptions;
@@ -399,6 +421,7 @@ CREATE POLICY "Users can subscribe as themselves"
   WITH CHECK (
     auth.uid() = subscriber_id
     AND subscriber_id <> target_user_id
+    AND NOT public.is_user_banned(auth.uid())
     AND NOT EXISTS (
       SELECT 1
       FROM public.subscription_restrictions r
@@ -410,7 +433,10 @@ CREATE POLICY "Users can subscribe as themselves"
 DROP POLICY IF EXISTS "Users can unsubscribe themselves" ON public.subscriptions;
 CREATE POLICY "Users can unsubscribe themselves"
   ON public.subscriptions FOR DELETE
-  USING (auth.uid() = subscriber_id OR auth.uid() = target_user_id);
+  USING (
+    (auth.uid() = subscriber_id OR auth.uid() = target_user_id)
+    AND NOT public.is_user_banned(auth.uid())
+  );
 
 -- Subscription Restrictions Policies
 DROP POLICY IF EXISTS "Owners and restricted users can view restrictions" ON public.subscription_restrictions;
@@ -421,12 +447,16 @@ CREATE POLICY "Owners and restricted users can view restrictions"
 DROP POLICY IF EXISTS "Owners can restrict users from subscribing" ON public.subscription_restrictions;
 CREATE POLICY "Owners can restrict users from subscribing"
   ON public.subscription_restrictions FOR INSERT
-  WITH CHECK (auth.uid() = owner_id AND owner_id <> restricted_user_id);
+  WITH CHECK (
+    auth.uid() = owner_id
+    AND owner_id <> restricted_user_id
+    AND NOT public.is_user_banned(auth.uid())
+  );
 
 DROP POLICY IF EXISTS "Owners can allow restricted users again" ON public.subscription_restrictions;
 CREATE POLICY "Owners can allow restricted users again"
   ON public.subscription_restrictions FOR DELETE
-  USING (auth.uid() = owner_id);
+  USING (auth.uid() = owner_id AND NOT public.is_user_banned(auth.uid()));
 
 -- Saved Collections Policies
 DROP POLICY IF EXISTS "Saved collections are viewable by everyone" ON public.saved_collections;
@@ -437,12 +467,12 @@ CREATE POLICY "Saved collections are viewable by everyone"
 DROP POLICY IF EXISTS "Users can save collections for themselves" ON public.saved_collections;
 CREATE POLICY "Users can save collections for themselves"
   ON public.saved_collections FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can unsave own saved collections" ON public.saved_collections;
 CREATE POLICY "Users can unsave own saved collections"
   ON public.saved_collections FOR DELETE
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 -- Saved Photos Policies
 DROP POLICY IF EXISTS "Saved photos are viewable by everyone" ON public.saved_photos;
@@ -453,12 +483,12 @@ CREATE POLICY "Saved photos are viewable by everyone"
 DROP POLICY IF EXISTS "Users can save photos for themselves" ON public.saved_photos;
 CREATE POLICY "Users can save photos for themselves"
   ON public.saved_photos FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can unsave own saved photos" ON public.saved_photos;
 CREATE POLICY "Users can unsave own saved photos"
   ON public.saved_photos FOR DELETE
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 -- Activity Logs Policies
 DROP POLICY IF EXISTS "Public activity viewable by all; private by owner" ON public.activity_logs;
@@ -469,7 +499,7 @@ CREATE POLICY "Public activity viewable by all; private by owner"
 DROP POLICY IF EXISTS "Authenticated users can insert own activity" ON public.activity_logs;
 CREATE POLICY "Authenticated users can insert own activity"
   ON public.activity_logs FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND NOT public.is_user_banned(auth.uid()));
 
 -- 6. Storage Buckets & Policies
 INSERT INTO storage.buckets (id, name, public, file_size_limit)
@@ -709,12 +739,26 @@ $$;
 CREATE TABLE IF NOT EXISTS public.notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   recipient_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  actor_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  type text NOT NULL CHECK (type IN ('follow', 'new_post', 'like')),
+  actor_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
+  type text NOT NULL CHECK (type IN ('follow', 'new_post', 'like', 'ban')),
   photo_id uuid REFERENCES public.photos(id) ON DELETE CASCADE,
+  ban_until timestamptz,
+  ban_reason text NOT NULL DEFAULT '',
   is_read boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.notifications
+  ALTER COLUMN actor_id DROP NOT NULL;
+ALTER TABLE public.notifications
+  ADD COLUMN IF NOT EXISTS ban_until timestamptz;
+ALTER TABLE public.notifications
+  ADD COLUMN IF NOT EXISTS ban_reason text NOT NULL DEFAULT '';
+ALTER TABLE public.notifications
+  DROP CONSTRAINT IF EXISTS notifications_type_check;
+ALTER TABLE public.notifications
+  ADD CONSTRAINT notifications_type_check
+  CHECK (type IN ('follow', 'new_post', 'like', 'ban'));
 
 CREATE INDEX IF NOT EXISTS notifications_recipient_created_idx
   ON public.notifications (recipient_id, created_at DESC);
@@ -744,7 +788,67 @@ CREATE POLICY "Users can delete own notifications"
 DROP POLICY IF EXISTS "Actors can insert notifications" ON public.notifications;
 CREATE POLICY "Actors can insert notifications"
   ON public.notifications FOR INSERT
-  WITH CHECK (auth.uid() = actor_id AND actor_id <> recipient_id);
+  WITH CHECK (
+    auth.uid() = actor_id
+    AND actor_id <> recipient_id
+    AND type <> 'ban'
+  );
+
+CREATE OR REPLACE FUNCTION public.notify_on_profile_ban()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.banned_until IS NOT NULL
+     AND NEW.banned_until > now()
+     AND (
+       OLD.banned_until IS DISTINCT FROM NEW.banned_until
+       OR OLD.ban_reason IS DISTINCT FROM NEW.ban_reason
+     ) THEN
+    INSERT INTO public.notifications (
+      recipient_id,
+      actor_id,
+      type,
+      ban_until,
+      ban_reason
+    )
+    VALUES (
+      NEW.id,
+      NULL,
+      'ban',
+      NEW.banned_until,
+      COALESCE(NEW.ban_reason, '')
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_on_profile_ban ON public.profiles;
+CREATE TRIGGER trg_notify_on_profile_ban
+  AFTER UPDATE OF banned_until, ban_reason ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_on_profile_ban();
+
+INSERT INTO public.notifications (
+  recipient_id,
+  actor_id,
+  type,
+  ban_until,
+  ban_reason
+)
+SELECT p.id, NULL, 'ban', p.banned_until, COALESCE(p.ban_reason, '')
+FROM public.profiles p
+WHERE p.banned_until > now()
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.notifications n
+    WHERE n.recipient_id = p.id
+      AND n.type = 'ban'
+      AND n.ban_until = p.banned_until
+  );
 
 -- Notify user when someone starts following them
 CREATE OR REPLACE FUNCTION public.notify_on_follow()
@@ -828,7 +932,7 @@ CREATE TRIGGER trg_notify_on_new_post
   FOR EACH ROW
   EXECUTE FUNCTION public.notify_on_new_post();
 
--- Enable realtime updates on notifications table safely
+-- Enable realtime updates on notifications and profiles safely
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
@@ -840,6 +944,15 @@ BEGIN
         AND tablename = 'notifications'
     ) THEN
       ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = 'profiles'
+    ) THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
     END IF;
   END IF;
 END;

@@ -14,7 +14,7 @@ import {
   fetchNotifications,
   markNotificationsAsRead,
 } from '../lib/notifications';
-import { formatRelativeTime, getInitials } from '../lib/utils';
+import { formatBanPeriod, formatRelativeTime, getInitials } from '../lib/utils';
 import { VerifiedBadge } from './VerifiedBadge';
 import { ResilientImage } from './ResilientImage';
 import { syncAndNotifyAchievements } from '../lib/achievements';
@@ -201,7 +201,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
         <Bell className="w-7 h-7 mx-auto text-[#737373]" strokeWidth={1.5} />
         <p className="text-sm font-medium text-[#0A0A0A]">No notifications yet</p>
         <p className="text-xs text-[#737373] max-w-xs mx-auto">
-          You will be notified when someone follows you, likes your photo, or when creators you follow post new photos.
+          You will be notified about follows, photo likes, new posts from creators you follow, and important account updates.
         </p>
       </div>
     );
@@ -230,6 +230,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
         const actor = notif.actor;
         const photo = notif.photo;
         const actorLabel = actor ? `@${actor.username}` : 'Someone';
+        const isBanNotification = notif.type === 'ban';
         const isFollowingBack = actor ? followingIds.has(actor.id) : false;
         const isRestricted = actor ? restrictedIds.has(actor.id) : false;
         const isBusy = actor ? busyActorId === actor.id : false;
@@ -250,16 +251,22 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
         return (
           <div
             key={notif.id}
-            onClick={handleOpenTarget}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleOpenTarget();
-              }
-            }}
-            className={`p-3.5 rounded-2xl border transition-colors flex items-center justify-between gap-3 cursor-pointer text-left ${
+            onClick={isBanNotification ? undefined : handleOpenTarget}
+            role={isBanNotification ? undefined : 'button'}
+            tabIndex={isBanNotification ? undefined : 0}
+            onKeyDown={
+              isBanNotification
+                ? undefined
+                : (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleOpenTarget();
+                    }
+                  }
+            }
+            className={`p-3.5 rounded-2xl border transition-colors flex items-center justify-between gap-3 ${
+              isBanNotification ? 'cursor-default' : 'cursor-pointer text-left'
+            } ${
               !notif.is_read
                 ? 'border-black/[0.14] bg-[#FAFAFA] hover:bg-[#F5F5F7]'
                 : 'border-black/[0.08] bg-white hover:bg-[#F5F5F7]'
@@ -281,7 +288,9 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                   </span>
                 )}
                 <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-white border border-black/[0.08] flex items-center justify-center">
-                  {notif.type === 'follow' ? (
+                  {isBanNotification ? (
+                    <Ban className="w-2.5 h-2.5 text-red-600" strokeWidth={2.2} />
+                  ) : notif.type === 'follow' ? (
                     <UserPlus className="w-2.5 h-2.5 text-[#0A0A0A]" strokeWidth={2.2} />
                   ) : notif.type === 'like' ? (
                     <Heart className="w-2.5 h-2.5 text-[#E11D48] fill-[#E11D48]" strokeWidth={2} />
@@ -294,27 +303,47 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
               {/* Message */}
               <div className="min-w-0 flex-1">
                 <p className="text-xs sm:text-sm text-[#0A0A0A] leading-snug">
-                  <span className="inline-flex items-center gap-1 font-semibold align-baseline">
-                    <span>{actorLabel}</span>
-                    {actor && (
-                      <VerifiedBadge
-                        username={actor.username}
-                        isVerified={actor.is_verified}
-                      />
-                    )}
-                  </span>{' '}
-                  {notif.type === 'follow' ? (
-                    <span>just started following you!</span>
+                  {isBanNotification ? (
+                    <span>
+                      You were banned for{' '}
+                      {notif.ban_until
+                        ? formatBanPeriod(notif.created_at, notif.ban_until)
+                        : 'an unspecified period'}{' '}
+                      for the reason: {notif.ban_reason?.trim() || 'No reason provided'}.
+                    </span>
                   ) : notif.type === 'like' ? (
-                    <span>
-                      liked your photo
-                      {photo?.title ? ` "${photo.title}"` : ''}
-                    </span>
+                    <>
+                      <span className="inline-flex items-center gap-1 font-semibold align-baseline">
+                        <span>{actorLabel}</span>
+                        {actor && (
+                          <VerifiedBadge
+                            username={actor.username}
+                            isVerified={actor.is_verified}
+                          />
+                        )}
+                      </span>{' '}
+                      liked your photo{photo?.title ? ` "${photo.title}"` : ''}
+                    </>
                   ) : (
-                    <span>
-                      posted a new photo
-                      {photo?.title ? ` "${photo.title}"` : ''}
-                    </span>
+                    <>
+                      <span className="inline-flex items-center gap-1 font-semibold align-baseline">
+                        <span>{actorLabel}</span>
+                        {actor && (
+                          <VerifiedBadge
+                            username={actor.username}
+                            isVerified={actor.is_verified}
+                          />
+                        )}
+                      </span>{' '}
+                      {notif.type === 'follow' ? (
+                        <span>just started following you!</span>
+                      ) : (
+                        <span>
+                          posted a new photo
+                          {photo?.title ? ` "${photo.title}"` : ''}
+                        </span>
+                      )}
+                    </>
                   )}
                 </p>
                 <p className="text-[11px] text-[#737373] mt-0.5 tabular-nums">

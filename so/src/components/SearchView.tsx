@@ -351,12 +351,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
                             isVerified={u.is_verified}
                           />
                         </div>
-                        <p className="text-xs text-[#737373] truncate">
-                          @{u.username} ·{' '}
-                          {u.username.toLowerCase() === 'w1nterxd'
-                            ? 'Author of Photos Guidelines'
-                            : 'CEO and Founder'}
-                        </p>
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-xs text-[#737373] truncate">
+                            @{u.username}
+                          </p>
+                          <p className="text-[11px] text-[#737373] truncate">
+                            {u.username.toLowerCase() === 'w1nterxd'
+                              ? 'Author of Photos Guidelines'
+                              : 'CEO and Founder'}
+                          </p>
+                        </div>
                       </div>
                     </button>
                   ))}

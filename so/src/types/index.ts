@@ -12,6 +12,8 @@ export interface Profile {
   bio: string;
   avatar_url: string;
   is_verified?: boolean;
+  banned_until?: string | null;
+  ban_reason?: string | null;
   created_at: string;
 }
 
@@ -57,14 +59,16 @@ export interface ActivityLog {
   created_at: string;
 }
 
-export type NotificationType = 'follow' | 'new_post' | 'like';
+export type NotificationType = 'follow' | 'new_post' | 'like' | 'ban';
 
 export interface AppNotification {
   id: string;
   recipient_id: string;
-  actor_id: string;
+  actor_id: string | null;
   type: NotificationType;
   photo_id: string | null;
+  ban_until?: string | null;
+  ban_reason?: string | null;
   is_read: boolean;
   created_at: string;
   actor?: Pick<Profile, 'id' | 'name' | 'username' | 'avatar_url' | 'is_verified'> | null;

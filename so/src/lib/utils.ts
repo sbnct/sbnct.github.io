@@ -9,6 +9,28 @@ export function formatDate(dateStr?: string | null): string {
   });
 }
 
+export function formatBanPeriod(start: string | Date, end: string | Date): string {
+  const startTime = start instanceof Date ? start.getTime() : new Date(start).getTime();
+  const endTime = end instanceof Date ? end.getTime() : new Date(end).getTime();
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) {
+    return 'a short period';
+  }
+
+  const totalMinutes = Math.ceil((endTime - startTime) / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const parts: string[] = [];
+
+  if (days > 0) parts.push(`${days} day${days === 1 ? '' : 's'}`);
+  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
+  if (minutes > 0 && parts.length < 2) {
+    parts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
+  }
+
+  return parts.join(', ') || 'less than a minute';
+}
+
 export function formatRelativeTime(dateStr?: string | null): string {
   if (!dateStr) return '';
   const date = new Date(dateStr);

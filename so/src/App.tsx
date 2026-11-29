@@ -18,6 +18,7 @@ import { AdminView } from './components/AdminView';
 import { LandingView } from './components/LandingView';
 import { syncAndNotifyAchievements } from './lib/achievements';
 import { fetchUnreadNotificationsCount } from './lib/notifications';
+import { formatBanPeriod } from './lib/utils';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -123,6 +124,22 @@ function syncUrlForRoute(entry: RouteEntry) {
   window.history.replaceState({}, '', url.pathname + url.search);
 }
 
+function getBanNotice(profile: Profile | null): string | null {
+  if (!profile?.banned_until) return null;
+  const bannedUntil = new Date(profile.banned_until);
+  if (!Number.isFinite(bannedUntil.getTime()) || bannedUntil.getTime() <= Date.now()) {
+    return null;
+  }
+
+  const period = formatBanPeriod(new Date(), bannedUntil);
+  const until = bannedUntil.toLocaleString('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  const reason = profile.ban_reason?.trim() || 'No reason provided';
+  return `You are banned for ${period} (until ${until}) for the reason: ${reason}.`;
+}
+
 function AppContent() {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminPath);
   const [session, setSession] = useState<Session | null>(null);
@@ -139,6 +156,7 @@ function AppContent() {
 
   const prevUserIdRef = useRef<string | null>(null);
   const currentRoute = routeStack[routeStack.length - 1] || { tab: 'add' };
+  const banNotice = getBanNotice(currentUserProfile);
 
   useEffect(() => {
     const onPopState = () => {
@@ -265,8 +283,11 @@ function AppContent() {
           table: 'notifications',
           filter: `recipient_id=eq.${uid}`,
         },
-        () => {
+        (payload) => {
           refreshUnreadCount(uid);
+          if (payload.eventType === 'INSERT') {
+            setRefreshKey((key) => key + 1);
+          }
         }
       )
       .subscribe();
@@ -275,6 +296,31 @@ function AppContent() {
       supabase.removeChannel(channel);
     };
   }, [session?.user?.id, refreshKey, refreshUnreadCount]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    const channel = supabase
+      .channel(`profile:${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${userId}`,
+        },
+        () => {
+          loadCurrentProfile(session);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, loadCurrentProfile]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -617,6 +663,16 @@ function AppContent() {
       />
 
       <main className="flex-1 min-w-0 pb-24 md:pb-12">
+        {banNotice && (
+          <div
+            role="alert"
+            className="max-w-5xl mx-auto mt-4 px-4 sm:px-6"
+          >
+            <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm leading-relaxed text-red-800">
+              {banNotice}
+            </p>
+          </div>
+        )}
         <div key={routeViewKey} className="animate-tab-panel">
           {renderMainContent()}
         </div>
