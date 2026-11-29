@@ -82,7 +82,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: 'five_collections',
     name: 'Series Builder',
-    howToGet: 'Create 5 collections to organize your work.',
+    howToGet: 'Create 5 collections to organise your work.',
     flavor: 'Structure transforms scattered shots into coherent visual stories.',
     icon: 'folder',
     accentHex: '#059669',
@@ -116,7 +116,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'hundred_followers',
     name: 'Visual Luminary',
     howToGet: 'Reach 100 followers.',
-    flavor: 'A recognized voice shaping inspiration across StartOrigin.',
+    flavor: 'A recognised voice shaping inspiration across StartOrigin.',
     icon: 'star',
     accentHex: '#C026D3',
     bgHex: '#FDF4FF',

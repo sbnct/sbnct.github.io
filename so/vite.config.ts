@@ -27,6 +27,7 @@ export default defineConfig(() => {
           name: 'StartOrigin',
           short_name: 'StartOrigin',
           description: 'Minimalist photo storage and social photography platform.',
+          lang: 'en-GB',
           theme_color: '#ffffff',
           background_color: '#ffffff',
           display: 'standalone',
