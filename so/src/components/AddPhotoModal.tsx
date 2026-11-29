@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Layers, Trash2, Upload, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Collection, PhotoPrivacy } from '../types';
@@ -17,6 +17,7 @@ import { RulesModal } from './RulesModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { ModalPortal } from './ModalPortal';
+import { validatePhotoUpload } from '../lib/photoUploadValidation';
 
 interface AddPhotoModalProps {
   isOpen: boolean;
@@ -79,6 +80,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   const [collectionModalTarget, setCollectionModalTarget] =
     useState<CollectionModalTarget>(null);
   const [fileLimitNotice, setFileLimitNotice] = useState<string | null>(null);
+  const [validatingFiles, setValidatingFiles] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldownMs, setCooldownMs] = useState(0);
@@ -106,11 +108,16 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
     if (items.length < 2) setUseUnified(false);
   }, [items.length]);
 
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
   useEffect(() => {
     return () => {
-      items.forEach((it) => URL.revokeObjectURL(it.previewUrl));
+      itemsRef.current.forEach((it) => URL.revokeObjectURL(it.previewUrl));
     };
-  }, [items]);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -132,7 +139,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   ];
 
   const handleClose = () => {
-    if (submitting) return;
+    if (submitting || validatingFiles) return;
     items.forEach((it) => URL.revokeObjectURL(it.previewUrl));
     setItems([]);
     setUseUnified(false);
@@ -144,37 +151,58 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
     onClose();
   };
 
-  const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const fileList = Array.from(input.files || []);
+    input.value = '';
+    if (fileList.length === 0 || validatingFiles) return;
+
     setError(null);
     setFileLimitNotice(null);
-    const fileList = Array.from(e.target.files || []);
-    if (fileList.length === 0) return;
 
     const remainingSlots = Math.max(0, 10 - items.length);
+    const filesToCheck = fileList.slice(0, remainingSlots);
+    const notices: string[] = [];
     if (fileList.length > remainingSlots) {
-      setFileLimitNotice(
-        `Maximum 10 photos per upload. Added ${remainingSlots} ${
-          remainingSlots === 1 ? 'photo' : 'photos'
-        }.`
+      notices.push(
+        `Maximum 10 photos per upload. Only the first ${remainingSlots} selected files can be added.`
       );
     }
 
-    const accepted = fileList.slice(0, remainingSlots).map((file, index) => {
-      const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      return {
-        id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
-        file,
-        previewUrl: URL.createObjectURL(file),
-        title: baseName || `Photo ${items.length + index + 1}`,
-        privacy: 'public' as PhotoPrivacy,
-        allowedUserIds: [],
-        collectionId: defaultCollectionId,
-        tagsText: '',
-      };
-    });
+    setValidatingFiles(true);
+    const previewUrls: string[] = [];
+    try {
+      const validFiles: File[] = [];
+      for (const file of filesToCheck) {
+        const validationMessage = await validatePhotoUpload(file);
+        if (validationMessage) notices.push(validationMessage);
+        else validFiles.push(file);
+      }
 
-    setItems((prev) => [...prev, ...accepted]);
-    e.target.value = '';
+      const accepted = validFiles.map((file, index) => {
+        const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const previewUrl = URL.createObjectURL(file);
+        previewUrls.push(previewUrl);
+        return {
+          id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+          file,
+          previewUrl,
+          title: baseName || `Photo ${items.length + index + 1}`,
+          privacy: 'public' as PhotoPrivacy,
+          allowedUserIds: [],
+          collectionId: defaultCollectionId,
+          tagsText: '',
+        };
+      });
+
+      setItems((prev) => [...prev, ...accepted]);
+      setFileLimitNotice(notices.length > 0 ? notices.join(' ') : null);
+    } catch (err) {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      setError(err instanceof Error ? err.message : 'Could not check selected photos.');
+    } finally {
+      setValidatingFiles(false);
+    }
   };
 
   const removePendingItem = (id: string) => {
@@ -326,6 +354,11 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
     e.preventDefault();
     setError(null);
 
+    if (validatingFiles) {
+      setError('Please wait while the selected photos are checked.');
+      return;
+    }
+
     const remaining = await syncUploadCooldownFromServer(currentUserId);
     if (remaining > 0) {
       setCooldownMs(remaining);
@@ -418,15 +451,22 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
               accept="image/*"
               multiple
               onChange={handleFilesSelected}
+              disabled={validatingFiles}
               className="hidden"
             />
             <Upload className="w-5 h-5 mx-auto text-[#0A0A0A] mb-2" strokeWidth={1.75} />
             <p className="text-xs font-medium text-[#0A0A0A]">
-              Choose up to {10 - items.length} more{' '}
-              {10 - items.length === 1 ? 'photo' : 'photos'}
+              {validatingFiles
+                ? 'Checking selected photos...'
+                : `Choose up to ${10 - items.length} more ${
+                    10 - items.length === 1 ? 'photo' : 'photos'
+                  }`}
             </p>
             <p className="text-[11px] text-[#737373] mt-1">
               PNG, JPG, WEBP, or HEIC supported
+            </p>
+            <p className="text-[11px] text-[#737373] mt-1">
+              Max 10 MB · 1024 × 768 px (portrait: 768 × 1024 px)
             </p>
           </label>
         )}
@@ -648,14 +688,16 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
           <button
             type="button"
             onClick={handleClose}
-            disabled={submitting}
+            disabled={submitting || validatingFiles}
             className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium text-[#525252] hover:bg-[#F5F5F7] transition-colors"
           >
             Cancel
           </button>
           <button
             type="submit"
-            disabled={submitting || items.length === 0 || cooldownMs > 0}
+            disabled={
+              submitting || validatingFiles || items.length === 0 || cooldownMs > 0
+            }
             className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0A0A0A] text-white text-xs sm:text-sm font-medium hover:bg-black/85 transition-colors disabled:opacity-40 whitespace-nowrap"
           >
             {submitting

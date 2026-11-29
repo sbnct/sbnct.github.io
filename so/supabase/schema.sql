@@ -23,7 +23,7 @@ ALTER TABLE public.profiles
 
 UPDATE public.profiles
 SET is_verified = true
-WHERE lower(username) = 'subnocte';
+WHERE lower(username) IN ('subnocte', 'w1nterxd');
 
 -- Case-insensitive unique username constraint
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_lower_uidx
@@ -217,7 +217,7 @@ BEGIN
     v_name,
     v_username,
     COALESCE(NEW.email, ''),
-    lower(v_username) = 'subnocte'
+    lower(v_username) IN ('subnocte', 'w1nterxd')
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -472,9 +472,10 @@ CREATE POLICY "Authenticated users can insert own activity"
   WITH CHECK (auth.uid() = user_id);
 
 -- 6. Storage Buckets & Policies
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('photos', 'photos', true)
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage.buckets (id, name, public, file_size_limit)
+VALUES ('photos', 'photos', true, 10485760)
+ON CONFLICT (id) DO UPDATE
+SET file_size_limit = EXCLUDED.file_size_limit;
 
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('avatars', 'avatars', true)
@@ -581,7 +582,7 @@ BEGIN
   JOIN public.photos p ON p.id = pl.photo_id
   WHERE p.user_id = p_user_id;
 
-  SELECT (COALESCE(is_verified, false) OR lower(username) = 'subnocte')
+  SELECT (COALESCE(is_verified, false) OR lower(username) IN ('subnocte', 'w1nterxd'))
   INTO v_verified
   FROM public.profiles
   WHERE id = p_user_id;

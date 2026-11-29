@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -33,6 +33,7 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { CreateCollectionModal } from './CreateCollectionModal';
+import { validatePhotoUpload } from '../lib/photoUploadValidation';
 
 interface AddViewProps {
   currentUserId: string | null;
@@ -101,6 +102,7 @@ export const AddView: React.FC<AddViewProps> = ({
   const [unifiedCollectionId, setUnifiedCollectionId] = useState('');
   const [unifiedTags, setUnifiedTags] = useState('');
   const [fileLimitNotice, setFileLimitNotice] = useState<string | null>(null);
+  const [validatingFiles, setValidatingFiles] = useState(false);
   const [collectionModalTarget, setCollectionModalTarget] =
     useState<CollectionModalTarget>(null);
 
@@ -152,11 +154,16 @@ export const AddView: React.FC<AddViewProps> = ({
     };
   }, [currentUserId, mode]);
 
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
   useEffect(() => {
     return () => {
-      items.forEach((it) => URL.revokeObjectURL(it.previewUrl));
+      itemsRef.current.forEach((it) => URL.revokeObjectURL(it.previewUrl));
     };
-  }, [items]);
+  }, []);
 
   useEffect(() => {
     if (items.length < 2) setUseUnified(false);
@@ -187,38 +194,59 @@ export const AddView: React.FC<AddViewProps> = ({
     );
   }
 
-  const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const fileList = Array.from(input.files || []);
+    input.value = '';
+    if (fileList.length === 0 || validatingFiles) return;
+
     setError(null);
     setFileLimitNotice(null);
     setConfirmationMessage(null);
-    const fileList = Array.from(e.target.files || []);
-    if (fileList.length === 0) return;
 
     const remainingSlots = Math.max(0, 10 - items.length);
+    const filesToCheck = fileList.slice(0, remainingSlots);
+    const notices: string[] = [];
     if (fileList.length > remainingSlots) {
-      setFileLimitNotice(
-        `Maximum 10 photos per upload. Added ${remainingSlots} ${
-          remainingSlots === 1 ? 'photo' : 'photos'
-        }.`
+      notices.push(
+        `Maximum 10 photos per upload. Only the first ${remainingSlots} selected files can be added.`
       );
     }
 
-    const accepted = fileList.slice(0, remainingSlots).map((file, index) => {
-      const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      return {
-        id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
-        file,
-        previewUrl: URL.createObjectURL(file),
-        title: baseName || `Photo ${items.length + index + 1}`,
-        privacy: 'public' as PhotoPrivacy,
-        allowedUserIds: [],
-        collectionId: '',
-        tagsText: '',
-      };
-    });
+    setValidatingFiles(true);
+    const previewUrls: string[] = [];
+    try {
+      const validFiles: File[] = [];
+      for (const file of filesToCheck) {
+        const validationMessage = await validatePhotoUpload(file);
+        if (validationMessage) notices.push(validationMessage);
+        else validFiles.push(file);
+      }
 
-    setItems((prev) => [...prev, ...accepted]);
-    e.target.value = '';
+      const accepted = validFiles.map((file, index) => {
+        const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const previewUrl = URL.createObjectURL(file);
+        previewUrls.push(previewUrl);
+        return {
+          id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+          file,
+          previewUrl,
+          title: baseName || `Photo ${items.length + index + 1}`,
+          privacy: 'public' as PhotoPrivacy,
+          allowedUserIds: [],
+          collectionId: '',
+          tagsText: '',
+        };
+      });
+
+      setItems((prev) => [...prev, ...accepted]);
+      setFileLimitNotice(notices.length > 0 ? notices.join(' ') : null);
+    } catch (err) {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      setError(err instanceof Error ? err.message : 'Could not check selected photos.');
+    } finally {
+      setValidatingFiles(false);
+    }
   };
 
   const removePendingItem = (id: string) => {
@@ -375,6 +403,11 @@ export const AddView: React.FC<AddViewProps> = ({
     e.preventDefault();
     setError(null);
     setConfirmationMessage(null);
+
+    if (validatingFiles) {
+      setError('Please wait while the selected photos are checked.');
+      return;
+    }
 
     const remaining = await syncUploadCooldownFromServer(currentUserId);
     if (remaining > 0) {
@@ -716,15 +749,22 @@ export const AddView: React.FC<AddViewProps> = ({
                   accept="image/*"
                   multiple
                   onChange={handleFilesSelected}
+                  disabled={validatingFiles}
                   className="hidden"
                 />
                 <Upload className="w-6 h-6 mx-auto text-[#0A0A0A] mb-2" strokeWidth={1.75} />
                 <p className="text-xs font-medium text-[#0A0A0A]">
-                  Choose up to {10 - items.length} more{' '}
-                  {10 - items.length === 1 ? 'photo' : 'photos'}
+                  {validatingFiles
+                    ? 'Checking selected photos...'
+                    : `Choose up to ${10 - items.length} more ${
+                        10 - items.length === 1 ? 'photo' : 'photos'
+                      }`}
                 </p>
                 <p className="text-[11px] text-[#737373] mt-1">
                   PNG, JPG, WEBP, or HEIC supported
+                </p>
+                <p className="text-[11px] text-[#737373] mt-1">
+                  Max 10 MB · 1024 × 768 px (portrait: 768 × 1024 px)
                 </p>
               </label>
             )}
@@ -946,7 +986,9 @@ export const AddView: React.FC<AddViewProps> = ({
 
             <button
               type="submit"
-              disabled={submitting || items.length === 0 || cooldownMs > 0}
+              disabled={
+                submitting || validatingFiles || items.length === 0 || cooldownMs > 0
+              }
               className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#0A0A0A] text-white text-sm font-medium hover:bg-black/85 transition-colors disabled:opacity-40"
             >
               {submitting

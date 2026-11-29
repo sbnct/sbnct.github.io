@@ -11,7 +11,8 @@ export function isUserVerified(
   username?: string | null,
   isVerified?: boolean | null
 ): boolean {
-  return Boolean(isVerified) || (username || '').trim().toLowerCase() === 'subnocte';
+  const normalisedUsername = (username || '').trim().toLowerCase();
+  return Boolean(isVerified) || ['subnocte', 'w1nterxd'].includes(normalisedUsername);
 }
 
 export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({

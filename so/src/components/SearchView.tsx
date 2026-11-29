@@ -49,6 +49,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
         if (!trimmed) {
           const [
             { data: pinnedSubnocte },
+            { data: guidelinesAuthor },
             { data: latestUser },
             { data: allUsersRows },
             { data: recentPhotos },
@@ -57,6 +58,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .from('profiles')
               .select('*')
               .ilike('username', 'subnocte')
+              .maybeSingle(),
+            supabase
+              .from('profiles')
+              .select('*')
+              .ilike('username', 'w1nterxd')
               .maybeSingle(),
             supabase
               .from('profiles')
@@ -78,11 +84,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
           ]);
 
           setLastJoinedUser((latestUser as Profile) || null);
-          setHallOfFameUsers(pinnedSubnocte ? [pinnedSubnocte as Profile] : []);
+          setHallOfFameUsers(
+            [pinnedSubnocte, guidelinesAuthor].filter(Boolean) as Profile[]
+          );
 
           const combinedUsers: Profile[] = [];
-          if (pinnedSubnocte) {
-            combinedUsers.push(pinnedSubnocte as Profile);
+          for (const featuredUser of [pinnedSubnocte, guidelinesAuthor]) {
+            if (featuredUser) combinedUsers.push(featuredUser as Profile);
           }
           for (const u of (allUsersRows as Profile[]) || []) {
             if (!combinedUsers.some((existing) => existing.id === u.id)) {
@@ -112,8 +120,12 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
         const sortedMatchedUsers = [...((matchedUsers as Profile[]) || [])].sort(
           (a, b) => {
-            const aPinned = a.username.toLowerCase() === 'subnocte' ? 1 : 0;
-            const bPinned = b.username.toLowerCase() === 'subnocte' ? 1 : 0;
+            const aPinned = ['subnocte', 'w1nterxd'].includes(a.username.toLowerCase())
+              ? 1
+              : 0;
+            const bPinned = ['subnocte', 'w1nterxd'].includes(b.username.toLowerCase())
+              ? 1
+              : 0;
             return bPinned - aPinned;
           }
         );
@@ -340,7 +352,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
                           />
                         </div>
                         <p className="text-xs text-[#737373] truncate">
-                          @{u.username} · CEO and Founder
+                          @{u.username} ·{' '}
+                          {u.username.toLowerCase() === 'w1nterxd'
+                            ? 'Author of Photos Guidelines'
+                            : 'CEO and Founder'}
                         </p>
                       </div>
                     </button>
