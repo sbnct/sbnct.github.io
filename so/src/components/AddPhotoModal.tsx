@@ -466,7 +466,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
               PNG, JPG, WEBP, or HEIC supported
             </p>
             <p className="text-[11px] text-[#737373] mt-1">
-              Max 10 MB · 1024 × 768 px (portrait: 768 × 1024 px)
+              Max 10 MB
             </p>
           </label>
         )}

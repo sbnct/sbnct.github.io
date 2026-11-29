@@ -22,11 +22,6 @@ const RULES = [
 
 const PHOTO_GUIDELINES = [
   {
-    title: 'Maximum Dimensions',
-    description:
-      'Photos must not exceed 1024 × 768 pixels (or 768 × 1024 pixels for portrait orientation).',
-  },
-  {
     title: 'Maximum File Size',
     description: 'Individual files must not exceed 10 MB.',
   },

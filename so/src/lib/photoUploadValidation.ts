@@ -34,19 +34,10 @@ export async function validatePhotoUpload(file: File): Promise<string | null> {
     return `${file.name} is larger than the 10 MB limit.`;
   }
 
-  let dimensions: { width: number; height: number };
   try {
-    dimensions = await readImageDimensions(file);
+    await readImageDimensions(file);
   } catch {
     return `${file.name} could not be read as an image.`;
-  }
-
-  const isPortrait = dimensions.height > dimensions.width;
-  const maxWidth = isPortrait ? 768 : 1024;
-  const maxHeight = isPortrait ? 1024 : 768;
-
-  if (dimensions.width > maxWidth || dimensions.height > maxHeight) {
-    return `${file.name} is ${dimensions.width} × ${dimensions.height} px; maximum dimensions are ${maxWidth} × ${maxHeight} px.`;
   }
 
   return null;
