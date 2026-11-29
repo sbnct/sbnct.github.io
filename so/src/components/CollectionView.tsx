@@ -45,6 +45,7 @@ interface CollectionViewProps {
   onOpenCinema: (photo: CinemaPhoto, collectionItems?: CinemaPhoto[]) => void;
   onOpenProfile: (userId: string) => void;
   onRequireAuth: () => void;
+  banNotice: string | null;
   onShowToast?: (msg: string) => void;
 }
 
@@ -56,6 +57,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
   onOpenCinema,
   onOpenProfile,
   onRequireAuth,
+  banNotice,
   onShowToast,
 }) => {
   const [collection, setCollection] = useState<CollectionWithAuthor | null>(null);
@@ -458,6 +460,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         <AddPhotoModal
           isOpen={addModalOpen}
           currentUserId={currentUserId}
+          banNotice={banNotice}
           collections={ownerCollections.length > 0 ? ownerCollections : [collection]}
           defaultCollectionId={collection.id}
           onClose={() => setAddModalOpen(false)}

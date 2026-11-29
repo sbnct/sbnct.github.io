@@ -50,6 +50,7 @@ interface GalleryViewProps {
   onOpenCinema: (photo: CinemaPhoto, collectionItems?: CinemaPhoto[]) => void;
   onOpenPost: (photoId: string) => void;
   onDataChanged: () => void;
+  banNotice: string | null;
   onShowToast?: (msg: string) => void;
   refreshKey: number;
 }
@@ -60,6 +61,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   onOpenCinema,
   onOpenPost,
   onDataChanged,
+  banNotice,
   onShowToast,
   refreshKey,
 }) => {
@@ -1511,6 +1513,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         <AddPhotoModal
           isOpen={addModalState.open}
           currentUserId={currentUserId}
+          banNotice={banNotice}
           collections={collections}
           defaultCollectionId={addModalState.collectionId}
           onClose={() => setAddModalState((prev) => ({ ...prev, open: false }))}

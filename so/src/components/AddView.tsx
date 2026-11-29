@@ -33,13 +33,17 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { CreateCollectionModal } from './CreateCollectionModal';
-import { validatePhotoUpload } from '../lib/photoUploadValidation';
+import {
+  getPhotoUploadErrorMessage,
+  validatePhotoUpload,
+} from '../lib/photoUploadValidation';
 
 interface AddViewProps {
   currentUserId: string | null;
   onAuthSuccess: () => void;
   onNavigateGallery: () => void;
   onDataChanged: () => void;
+  banNotice: string | null;
   onShowToast?: (msg: string) => void;
 }
 
@@ -88,6 +92,7 @@ export const AddView: React.FC<AddViewProps> = ({
   onAuthSuccess,
   onNavigateGallery,
   onDataChanged,
+  banNotice,
   onShowToast,
 }) => {
   const [mode, setMode] = useState<'choose' | 'photo' | 'collection'>('choose');
@@ -270,6 +275,11 @@ export const AddView: React.FC<AddViewProps> = ({
   };
 
   const performPhotoUpload = async () => {
+    if (banNotice) {
+      setError(banNotice);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const uploadedRows: {
@@ -393,7 +403,7 @@ export const AddView: React.FC<AddViewProps> = ({
       onShowToast?.(successMsg);
       onNavigateGallery();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed.');
+      setError(getPhotoUploadErrorMessage(err, banNotice));
     } finally {
       setSubmitting(false);
     }
@@ -403,6 +413,11 @@ export const AddView: React.FC<AddViewProps> = ({
     e.preventDefault();
     setError(null);
     setConfirmationMessage(null);
+
+    if (banNotice) {
+      setError(banNotice);
+      return;
+    }
 
     if (validatingFiles) {
       setError('Please wait while the selected photos are checked.');

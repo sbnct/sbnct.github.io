@@ -42,3 +42,19 @@ export async function validatePhotoUpload(file: File): Promise<string | null> {
 
   return null;
 }
+
+export function getPhotoUploadErrorMessage(
+  error: unknown,
+  banNotice: string | null
+): string {
+  const message = error instanceof Error ? error.message : 'Upload failed.';
+  const lowerMessage = message.toLowerCase();
+  if (
+    banNotice &&
+    lowerMessage.includes('row-level security policy') &&
+    lowerMessage.includes('table "photos"')
+  ) {
+    return banNotice;
+  }
+  return message;
+}

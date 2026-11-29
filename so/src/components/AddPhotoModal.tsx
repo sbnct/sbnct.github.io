@@ -17,11 +17,15 @@ import { RulesModal } from './RulesModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { ModalPortal } from './ModalPortal';
-import { validatePhotoUpload } from '../lib/photoUploadValidation';
+import {
+  getPhotoUploadErrorMessage,
+  validatePhotoUpload,
+} from '../lib/photoUploadValidation';
 
 interface AddPhotoModalProps {
   isOpen: boolean;
   currentUserId: string;
+  banNotice: string | null;
   collections: Collection[];
   defaultCollectionId: string;
   onClose: () => void;
@@ -64,6 +68,7 @@ const COMPACT_PHOTO_PRIVACY_OPTIONS: DropdownOption[] = [
 export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   isOpen,
   currentUserId,
+  banNotice,
   collections,
   defaultCollectionId,
   onClose,
@@ -226,6 +231,11 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   };
 
   const performUpload = async () => {
+    if (banNotice) {
+      setError(banNotice);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const uploadedRows: {
@@ -344,7 +354,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
       onSuccess(uploadedRows.length, destinationLabel);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed.');
+      setError(getPhotoUploadErrorMessage(err, banNotice));
     } finally {
       setSubmitting(false);
     }
@@ -353,6 +363,11 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   const handleUploadPhotos = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (banNotice) {
+      setError(banNotice);
+      return;
+    }
 
     if (validatingFiles) {
       setError('Please wait while the selected photos are checked.');

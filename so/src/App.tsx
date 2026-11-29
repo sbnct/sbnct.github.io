@@ -521,6 +521,7 @@ function AppContent() {
           onOpenCinema={openCinema}
           onOpenProfile={handleOpenProfile}
           onRequireAuth={() => openAuth('signin')}
+          banNotice={banNotice}
           onShowToast={showToast}
         />
       );
@@ -588,6 +589,7 @@ function AppContent() {
             onAuthSuccess={handleAuthSuccess}
             onNavigateGallery={() => handleSelectTab('gallery')}
             onDataChanged={bumpRefresh}
+            banNotice={banNotice}
             onShowToast={showToast}
           />
         );
@@ -599,6 +601,7 @@ function AppContent() {
             onOpenCinema={openCinema}
             onOpenPost={handleOpenPost}
             onDataChanged={bumpRefresh}
+            banNotice={banNotice}
             onShowToast={showToast}
             refreshKey={refreshKey}
           />
