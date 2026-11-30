@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Layers, Trash2, Upload, X } from 'lucide-react';
+import { Gamepad2, Layers, Trash2, Upload, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Collection, PhotoPrivacy } from '../types';
 import { sanitizeFilename } from '../lib/utils';
@@ -14,6 +14,7 @@ import {
   syncUploadCooldownFromServer,
 } from '../lib/uploadGuard';
 import { RulesModal } from './RulesModal';
+import { PlayWhileWaitingModal } from './PlayWhileWaitingModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { ModalPortal } from './ModalPortal';
@@ -90,6 +91,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [cooldownMs, setCooldownMs] = useState(0);
   const [rulesConfirmOpen, setRulesConfirmOpen] = useState(false);
+  const [playWhileWaitingOpen, setPlayWhileWaitingOpen] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -593,7 +595,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
             {items.length === 0 ? (
               <div className="py-6 text-center text-xs text-[#737373] flex flex-col items-center gap-2">
                 <Layers className="w-5 h-5 opacity-50" />
-                <span>Select photos above to customize each one individually.</span>
+                <span>Select photos above to customise each one individually.</span>
               </div>
             ) : (
               items.map((item, idx) => (
@@ -690,12 +692,22 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
         )}
 
         {cooldownMs > 0 && (
-          <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] text-xs text-[#525252] tabular-nums">
-            Rate limit active: you can upload your next photos in{' '}
-            <strong className="font-semibold text-[#0A0A0A]">
-              {formatCooldownDuration(cooldownMs)}
-            </strong>
-            .
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] text-xs text-[#525252] tabular-nums">
+            <span>
+              Rate limit active: you can upload your next photos in{' '}
+              <strong className="font-semibold text-[#0A0A0A]">
+                {formatCooldownDuration(cooldownMs)}
+              </strong>
+              .
+            </span>
+            <button
+              type="button"
+              onClick={() => setPlayWhileWaitingOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-black/[0.1] bg-white px-3 font-medium text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA]"
+            >
+              <Gamepad2 className="h-4 w-4" />
+              Play while waiting
+            </button>
           </div>
         )}
 
@@ -735,6 +747,10 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
           setRulesConfirmOpen(false);
           performUpload();
         }}
+      />
+      <PlayWhileWaitingModal
+        isOpen={playWhileWaitingOpen}
+        onClose={() => setPlayWhileWaitingOpen(false)}
       />
     </div>
     <CreateCollectionModal

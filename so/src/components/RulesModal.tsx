@@ -46,9 +46,9 @@ const PHOTO_GUIDELINES = [
       'Watermarks from third-party websites are prohibited. Only personal watermarks or StartOrigin watermarks are permitted.',
   },
   {
-    title: 'Respect Copyright',
+    title: 'No Drawings or Internet Pictures',
     description:
-      'Only upload photos that you took yourself or have explicit permission to share.',
+      'Only upload original photographs that you took yourself. Drawings, illustrations, and pictures sourced from the internet are not allowed, even if they are publicly available.',
   },
   {
     title: 'Graphic and Sensitive Content',
