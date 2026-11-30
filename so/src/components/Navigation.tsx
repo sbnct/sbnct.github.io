@@ -14,6 +14,7 @@ import {
 import { NavTab, Profile } from '../types';
 import { getInitials } from '../lib/utils';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavigationProps {
@@ -264,6 +265,11 @@ export const Navigation: React.FC<NavigationProps> = ({
                       <VerifiedBadge
                         username={currentUserProfile.username}
                         isVerified={currentUserProfile.is_verified}
+                      />
+                      <UserStatusBadges
+                        username={currentUserProfile.username}
+                        bannedUntil={currentUserProfile.banned_until}
+                        banReason={currentUserProfile.ban_reason}
                       />
                     </div>
                     <p className="text-[11px] text-[#737373] truncate">

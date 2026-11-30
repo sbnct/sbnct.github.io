@@ -23,6 +23,7 @@ import {
 import { MentionText } from './MentionText';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { LikeButton } from './LikeButton';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { APP_VERSION, RoadmapModal } from './RoadmapModal';
@@ -112,7 +113,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
           .select(
             `
             *,
-            profiles:user_id (id, name, username, avatar_url)
+            profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
           `
           )
           .in('privacy', ['public', 'followers', 'limited'])
@@ -139,7 +140,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url)
+          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
         `
         )
         .eq('privacy', 'public')
@@ -483,6 +484,11 @@ export const FeedView: React.FC<FeedViewProps> = ({
                           <VerifiedBadge
                             username={author.username}
                             isVerified={author.is_verified}
+                          />
+                          <UserStatusBadges
+                            username={author.username}
+                            bannedUntil={author.banned_until}
+                            banReason={author.ban_reason}
                           />
                           <span className="truncate">@{author.username}</span>
                         </button>

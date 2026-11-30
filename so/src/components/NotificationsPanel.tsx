@@ -16,6 +16,7 @@ import {
 } from '../lib/notifications';
 import { formatBanPeriod, formatRelativeTime, getInitials } from '../lib/utils';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { ResilientImage } from './ResilientImage';
 import { syncAndNotifyAchievements } from '../lib/achievements';
 
@@ -320,6 +321,11 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                             username={actor.username}
                             isVerified={actor.is_verified}
                           />
+                          <UserStatusBadges
+                            username={actor.username}
+                            bannedUntil={actor.banned_until}
+                            banReason={actor.ban_reason}
+                          />
                         )}
                       </span>{' '}
                       liked your photo{photo?.title ? ` "${photo.title}"` : ''}
@@ -332,6 +338,11 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                           <VerifiedBadge
                             username={actor.username}
                             isVerified={actor.is_verified}
+                          />
+                          <UserStatusBadges
+                            username={actor.username}
+                            bannedUntil={actor.banned_until}
+                            banReason={actor.ban_reason}
                           />
                         )}
                       </span>{' '}

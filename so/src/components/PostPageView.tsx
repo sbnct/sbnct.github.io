@@ -12,6 +12,7 @@ import {
 import { MentionText } from './MentionText';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { LikeButton } from './LikeButton';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 
@@ -62,7 +63,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url),
+          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason),
           collections:collection_id (*)
         `
         )
@@ -148,7 +149,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url)
+          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
         `
         )
         .eq('privacy', 'public')
@@ -484,6 +485,11 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
                     username={author.username}
                     isVerified={author.is_verified}
                   />
+                  <UserStatusBadges
+                    username={author.username}
+                    bannedUntil={author.banned_until}
+                    banReason={author.ban_reason}
+                  />
                 </div>
                 <p className="text-[11px] text-[#737373]">@{author.username}</p>
               </div>
@@ -614,8 +620,13 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
                       {item.title}
                     </p>
                     {item.profiles && (
-                      <p className="text-[11px] text-[#737373] truncate">
-                        @{item.profiles.username}
+                      <p className="flex flex-wrap items-center gap-1 text-[11px] text-[#737373]">
+                        <span className="truncate">@{item.profiles.username}</span>
+                        <UserStatusBadges
+                          username={item.profiles.username}
+                          bannedUntil={item.profiles.banned_until}
+                          banReason={item.profiles.ban_reason}
+                        />
                       </p>
                     )}
                   </button>

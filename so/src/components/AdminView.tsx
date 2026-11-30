@@ -13,6 +13,7 @@ import { CinemaPhoto, PhotoWithAuthor } from '../types';
 import { formatDate, getInitials } from '../lib/utils';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 
 interface AdminViewProps {
   onExitAdmin: () => void;
@@ -403,6 +404,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             <VerifiedBadge
                               username={author.username}
                               isVerified={author.is_verified}
+                            />
+                            <UserStatusBadges
+                              username={author.username}
+                              bannedUntil={author.banned_until}
+                              banReason={author.ban_reason}
                             />
                             <span className="text-[#737373] font-normal">
                               @{author.username}

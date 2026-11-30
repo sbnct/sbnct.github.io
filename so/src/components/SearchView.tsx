@@ -5,6 +5,7 @@ import { CinemaPhoto, PhotoWithAuthor, Profile } from '../types';
 import { formatDate, getInitials } from '../lib/utils';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
+import { isBotUsername, UserStatusBadges } from './UserStatusBadges';
 import { LikeButton } from './LikeButton';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { SlidingTabs } from './SlidingTabs';
@@ -77,7 +78,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .limit(200),
             supabase
               .from('photos')
-              .select('*, profiles:user_id (id, name, username, avatar_url)')
+              .select('*, profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
               .eq('privacy', 'public')
               .order('created_at', { ascending: false })
               .limit(24),
@@ -97,6 +98,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
               combinedUsers.push(u);
             }
           }
+          combinedUsers.sort(
+            (a, b) => Number(isBotUsername(a.username)) - Number(isBotUsername(b.username))
+          );
           setUsers(combinedUsers);
           setPhotos((recentPhotos as PhotoWithAuthor[]) || []);
           return;
@@ -111,7 +115,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             .limit(40),
           supabase
             .from('photos')
-            .select('*, profiles:user_id (id, name, username, avatar_url)')
+            .select('*, profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
             .eq('privacy', 'public')
             .ilike('title', pattern)
             .order('created_at', { ascending: false })
@@ -126,7 +130,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
             const bPinned = ['subnocte', 'w1nterxd'].includes(b.username.toLowerCase())
               ? 1
               : 0;
-            return bPinned - aPinned;
+            return (
+              Number(isBotUsername(a.username)) - Number(isBotUsername(b.username)) ||
+              bPinned - aPinned
+            );
           }
         );
 
@@ -300,6 +307,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                           username={lastJoinedUser.username}
                           isVerified={lastJoinedUser.is_verified}
                         />
+                        <UserStatusBadges
+                          username={lastJoinedUser.username}
+                          bannedUntil={lastJoinedUser.banned_until}
+                          banReason={lastJoinedUser.ban_reason}
+                        />
                       </div>
                       <p className="text-xs text-[#737373] truncate">
                         @{lastJoinedUser.username} · Joined{' '}
@@ -349,6 +361,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                           <VerifiedBadge
                             username={u.username}
                             isVerified={u.is_verified}
+                          />
+                          <UserStatusBadges
+                            username={u.username}
+                            bannedUntil={u.banned_until}
+                            banReason={u.ban_reason}
                           />
                         </div>
                         <div className="min-w-0 space-y-0.5">
@@ -410,6 +427,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                       <div className="flex items-center gap-1">
                         <p className="text-sm font-medium text-[#0A0A0A] truncate">{u.name}</p>
                         <VerifiedBadge username={u.username} isVerified={u.is_verified} />
+                        <UserStatusBadges
+                          username={u.username}
+                          bannedUntil={u.banned_until}
+                          banReason={u.ban_reason}
+                        />
                       </div>
                       <p className="text-xs text-[#737373] truncate">@{u.username}</p>
                     </div>
@@ -475,8 +497,18 @@ export const SearchView: React.FC<SearchViewProps> = ({
                         <p className="text-xs font-medium text-[#0A0A0A] truncate hover:underline">
                           {photo.title}
                         </p>
-                        <p className="text-[11px] text-[#737373] truncate tabular-nums">
-                          {photo.profiles ? `@${photo.profiles.username} · ` : ''}
+                        <p className="flex flex-wrap items-center gap-1 text-[11px] text-[#737373] tabular-nums">
+                          {photo.profiles && (
+                            <>
+                              <span className="truncate">@{photo.profiles.username}</span>
+                              <UserStatusBadges
+                                username={photo.profiles.username}
+                                bannedUntil={photo.profiles.banned_until}
+                                banReason={photo.profiles.ban_reason}
+                              />
+                              <span aria-hidden="true">·</span>
+                            </>
+                          )}
                           {formatDate(photo.photo_date || photo.created_at)}
                         </p>
                       </button>

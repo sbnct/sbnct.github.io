@@ -28,7 +28,7 @@ export default async function handler(req: ApiRequestLike, res: ApiResponseLike)
       .select(
         `
         *,
-        profiles:user_id (id, name, username, avatar_url)
+        profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
       `
       )
       .order('created_at', { ascending: false })

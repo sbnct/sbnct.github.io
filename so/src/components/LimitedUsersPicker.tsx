@@ -4,11 +4,15 @@ import { supabase } from '../lib/supabase';
 import { Profile } from '../types';
 import { getInitials } from '../lib/utils';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
 
 const USER_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
 
-type PickedUser = Pick<Profile, 'id' | 'name' | 'username' | 'avatar_url' | 'is_verified'>;
+type PickedUser = Pick<
+  Profile,
+  'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+>;
 
 interface LimitedUsersPickerProps {
   currentUserId: string;
@@ -37,7 +41,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
     let active = true;
     supabase
       .from('profiles')
-      .select('id, name, username, avatar_url')
+      .select('id, name, username, avatar_url, is_verified, banned_until, ban_reason')
       .in('id', missingIds)
       .then(({ data }) => {
         if (!active || !data) return;
@@ -71,7 +75,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
         const pattern = `%${clean}%`;
         const { data } = await supabase
           .from('profiles')
-          .select('id, name, username, avatar_url')
+          .select('id, name, username, avatar_url, is_verified, banned_until, ban_reason')
           .neq('id', currentUserId)
           .or(`username.ilike.${pattern},name.ilike.${pattern}`)
           .limit(10);
@@ -157,6 +161,11 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
                 <span className="text-[11px] font-medium truncate max-w-[140px]">
                   @{u?.username || uid.slice(0, 6)}
                 </span>
+                <UserStatusBadges
+                  username={u?.username}
+                  bannedUntil={u?.banned_until}
+                  banReason={u?.ban_reason}
+                />
                 <button
                   type="button"
                   onClick={() => removeUser(uid)}
@@ -234,6 +243,11 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
                           {u.name}
                         </span>
                         <VerifiedBadge username={u.username} isVerified={u.is_verified} />
+                        <UserStatusBadges
+                          username={u.username}
+                          bannedUntil={u.banned_until}
+                          banReason={u.ban_reason}
+                        />
                       </div>
                       <p className="text-[11px] text-[#737373] truncate">
                         @{u.username}

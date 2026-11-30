@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_VERSION, RoadmapModal } from './RoadmapModal';
 import { ResilientImage } from './ResilientImage';
+import { UserStatusBadges } from './UserStatusBadges';
 
 interface LandingViewProps {
   onGetStarted: () => void;
@@ -14,7 +15,12 @@ interface LandingPhoto {
   id: string;
   title: string;
   image_url: string;
-  profiles: { name: string; username: string } | null;
+  profiles: {
+    name: string;
+    username: string;
+    banned_until?: string | null;
+    ban_reason?: string | null;
+  } | null;
 }
 
 const HERO_WORDS = ['Simple.', 'Organised.', 'Free.'];
@@ -43,7 +49,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
     const loadLatestPhotos = async () => {
       const { data, error } = await supabase
         .from('photos')
-        .select('id, title, image_url, profiles:user_id (name, username)')
+        .select('id, title, image_url, profiles:user_id (name, username, banned_until, ban_reason)')
         .eq('privacy', 'public')
         .order('created_at', { ascending: false })
         .limit(LANDING_PHOTO_COUNT);
@@ -240,6 +246,13 @@ export const LandingView: React.FC<LandingViewProps> = ({
                           </span>
                           <span className="mt-0.5 block truncate text-[10px] text-white/75 sm:text-xs">
                             @{photo.profiles?.username || 'photographer'}
+                            {photo.profiles && (
+                              <UserStatusBadges
+                                username={photo.profiles.username}
+                                bannedUntil={photo.profiles.banned_until}
+                                banReason={photo.profiles.ban_reason}
+                              />
+                            )}
                           </span>
                         </span>
                       </>

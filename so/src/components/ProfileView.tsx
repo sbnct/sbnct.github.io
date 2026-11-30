@@ -40,6 +40,7 @@ import {
 import { AuthView } from './AuthView';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { PWAInstallButton } from './PWAInstallButton';
 import { LikeButton } from './LikeButton';
 import { SlidingTabs } from './SlidingTabs';
@@ -124,10 +125,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     'followers' | 'following' | 'restricted'
   >('followers');
   const [subscribersList, setSubscribersList] = useState<
-    Array<{ id: string; name: string; username: string; avatar_url: string }>
+    Array<{
+      id: string;
+      name: string;
+      username: string;
+      avatar_url: string;
+      banned_until?: string | null;
+      ban_reason?: string | null;
+    }>
   >([]);
   const [restrictedList, setRestrictedList] = useState<
-    Array<{ id: string; name: string; username: string; avatar_url: string }>
+    Array<{
+      id: string;
+      name: string;
+      username: string;
+      avatar_url: string;
+      banned_until?: string | null;
+      ban_reason?: string | null;
+    }>
   >([]);
   const [subscribersLoading, setSubscribersLoading] = useState(false);
   const [subscriberActionId, setSubscriberActionId] = useState<string | null>(null);
@@ -145,7 +160,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Following list state (shown inside Connections modal)
   const [followingList, setFollowingList] = useState<
-    Array<{ id: string; name: string; username: string; avatar_url: string; is_verified?: boolean }>
+    Array<{
+      id: string;
+      name: string;
+      username: string;
+      avatar_url: string;
+      is_verified?: boolean;
+      banned_until?: string | null;
+      ban_reason?: string | null;
+    }>
   >([]);
   const [followingLoading, setFollowingLoading] = useState(false);
   const [followingActionId, setFollowingActionId] = useState<string | null>(null);
@@ -238,7 +261,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             *,
             photos:photo_id (
               *,
-              profiles:user_id (id, name, username, avatar_url)
+              profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
             )
           `
           )
@@ -431,12 +454,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       const [{ data: subRows, error: subErr }, restrRes] = await Promise.all([
         supabase
           .from('subscriptions')
-          .select('subscriber_id, profiles:subscriber_id (id, name, username, avatar_url)')
+          .select('subscriber_id, profiles:subscriber_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
           .eq('target_user_id', currentUserId)
           .order('created_at', { ascending: false }),
         supabase
           .from('subscription_restrictions')
-          .select('restricted_user_id, profiles:restricted_user_id (id, name, username, avatar_url)')
+          .select('restricted_user_id, profiles:restricted_user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
           .eq('owner_id', currentUserId)
           .order('created_at', { ascending: false }),
       ]);
@@ -468,7 +491,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     try {
       const { data: followRows, error: followErr } = await supabase
         .from('subscriptions')
-        .select('target_user_id, profiles:target_user_id (id, name, username, avatar_url)')
+        .select('target_user_id, profiles:target_user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
         .eq('subscriber_id', currentUserId)
         .order('created_at', { ascending: false });
 
@@ -848,6 +871,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   username={profile.username}
                   isVerified={profile.is_verified}
                   size="md"
+                />
+                <UserStatusBadges
+                  username={profile.username}
+                  bannedUntil={profile.banned_until}
+                  banReason={profile.ban_reason}
                 />
               </div>
               <p className="text-xs text-[#737373]">@{profile.username}</p>
@@ -1581,6 +1609,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                                   {subUser.name}
                                 </p>
                                 <VerifiedBadge username={subUser.username} />
+                                <UserStatusBadges
+                                  username={subUser.username}
+                                  bannedUntil={subUser.banned_until}
+                                  banReason={subUser.ban_reason}
+                                />
                               </div>
                               <p className="text-[11px] text-[#737373] truncate">
                                 @{subUser.username}
@@ -1692,6 +1725,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                                       username={u.username}
                                       isVerified={u.is_verified}
                                     />
+                                    <UserStatusBadges
+                                      username={u.username}
+                                      bannedUntil={u.banned_until}
+                                      banReason={u.ban_reason}
+                                    />
                                   </div>
                                   <p className="text-[11px] text-[#737373] truncate">
                                     @{u.username}
@@ -1757,6 +1795,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                                 {user.name}
                               </p>
                               <VerifiedBadge username={user.username} />
+                              <UserStatusBadges
+                                username={user.username}
+                                bannedUntil={user.banned_until}
+                                banReason={user.ban_reason}
+                              />
                             </div>
                             <p className="text-[11px] text-[#737373] truncate">
                               @{user.username}

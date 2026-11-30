@@ -31,7 +31,7 @@ export async function fetchNotifications(userId: string): Promise<{
       .select(
         `
         *,
-        actor:actor_id (id, name, username, avatar_url, is_verified),
+        actor:actor_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason),
         photo:photo_id (id, title, image_url)
       `
       )

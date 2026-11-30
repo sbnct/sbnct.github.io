@@ -30,11 +30,15 @@ import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { LikeButton } from './LikeButton';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
+import { UserStatusBadges } from './UserStatusBadges';
 import { AddPhotoModal } from './AddPhotoModal';
 import { syncAndNotifyAchievements } from '../lib/achievements';
 
 interface CollectionWithAuthor extends Collection {
-  profiles?: Pick<Profile, 'id' | 'name' | 'username' | 'avatar_url' | 'is_verified'> | null;
+  profiles?: Pick<
+    Profile,
+    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+  > | null;
 }
 
 interface CollectionViewProps {
@@ -78,7 +82,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url)
+          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
         `
         )
         .eq('id', collectionId)
@@ -133,7 +137,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url)
+          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
         `
         )
         .eq('collection_id', collectionId)
@@ -386,6 +390,11 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               <VerifiedBadge
                 username={author.username}
                 isVerified={author.is_verified}
+              />
+              <UserStatusBadges
+                username={author.username}
+                bannedUntil={author.banned_until}
+                banReason={author.ban_reason}
               />
               <span className="text-xs text-[#737373]">@{author.username}</span>
             </button>

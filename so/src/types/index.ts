@@ -42,7 +42,10 @@ export interface Photo {
 }
 
 export interface PhotoWithAuthor extends Photo {
-  profiles?: Pick<Profile, 'id' | 'name' | 'username' | 'avatar_url' | 'is_verified'> | null;
+  profiles?: Pick<
+    Profile,
+    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+  > | null;
   collections?: Pick<Collection, 'id' | 'name' | 'privacy' | 'allowed_user_ids'> | null;
   likes_count?: number;
   liked_by_me?: boolean;
@@ -71,7 +74,10 @@ export interface AppNotification {
   ban_reason?: string | null;
   is_read: boolean;
   created_at: string;
-  actor?: Pick<Profile, 'id' | 'name' | 'username' | 'avatar_url' | 'is_verified'> | null;
+  actor?: Pick<
+    Profile,
+    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+  > | null;
   photo?: Pick<Photo, 'id' | 'title' | 'image_url'> | null;
 }
 
