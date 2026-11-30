@@ -317,15 +317,17 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                       <span className="inline-flex items-center gap-1 font-semibold align-baseline">
                         <span>{actorLabel}</span>
                         {actor && (
-                          <VerifiedBadge
-                            username={actor.username}
-                            isVerified={actor.is_verified}
-                          />
-                          <UserStatusBadges
-                            username={actor.username}
-                            bannedUntil={actor.banned_until}
-                            banReason={actor.ban_reason}
-                          />
+                          <>
+                            <VerifiedBadge
+                              username={actor.username}
+                              isVerified={actor.is_verified}
+                            />
+                            <UserStatusBadges
+                              username={actor.username}
+                              bannedUntil={actor.banned_until}
+                              banReason={actor.ban_reason}
+                            />
+                          </>
                         )}
                       </span>{' '}
                       liked your photo{photo?.title ? ` "${photo.title}"` : ''}
@@ -335,15 +337,17 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                       <span className="inline-flex items-center gap-1 font-semibold align-baseline">
                         <span>{actorLabel}</span>
                         {actor && (
-                          <VerifiedBadge
-                            username={actor.username}
-                            isVerified={actor.is_verified}
-                          />
-                          <UserStatusBadges
-                            username={actor.username}
-                            bannedUntil={actor.banned_until}
-                            banReason={actor.ban_reason}
-                          />
+                          <>
+                            <VerifiedBadge
+                              username={actor.username}
+                              isVerified={actor.is_verified}
+                            />
+                            <UserStatusBadges
+                              username={actor.username}
+                              bannedUntil={actor.banned_until}
+                              banReason={actor.ban_reason}
+                            />
+                          </>
                         )}
                       </span>{' '}
                       {notif.type === 'follow' ? (
