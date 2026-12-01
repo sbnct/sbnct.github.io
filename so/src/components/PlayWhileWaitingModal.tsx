@@ -313,7 +313,11 @@ const ClickerGame: React.FC = () => {
         aria-label="Click the StartOrigin logo"
         className="rounded-3xl transition-transform active:scale-95"
       >
-        <img src="/icon.svg" alt="StartOrigin" className="h-28 w-28" />
+        <img
+          src="https://startorigin00.vercel.app/icon.svg"
+          alt="StartOrigin"
+          className="h-28 w-28"
+        />
       </button>
       <p className="text-sm font-semibold tabular-nums text-[#0A0A0A]">
         {clicks} {clicks === 1 ? 'click' : 'clicks'}

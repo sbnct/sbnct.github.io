@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
+  Bookmark,
   Check,
   Compass,
   Globe,
@@ -62,6 +63,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [likeBusyIds, setLikeBusyIds] = useState<Set<string>>(new Set());
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [saveBusyIds, setSaveBusyIds] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -180,6 +183,33 @@ export const FeedView: React.FC<FeedViewProps> = ({
     };
   }, [photos, currentUserId]);
 
+  useEffect(() => {
+    let active = true;
+    const ids = photos.map((p) => p.id);
+    if (!currentUserId || ids.length === 0) {
+      setSavedIds(new Set());
+      return;
+    }
+
+    supabase
+      .from('saved_photos')
+      .select('photo_id')
+      .eq('user_id', currentUserId)
+      .in('photo_id', ids)
+      .then(({ data, error: savedErr }) => {
+        if (!active) return;
+        if (savedErr) {
+          onShowToast?.('Could not load saved photos');
+          return;
+        }
+        setSavedIds(new Set((data || []).map((row) => row.photo_id)));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [photos, currentUserId, onShowToast]);
+
   const handleToggleLike = async (photo: PhotoWithAuthor) => {
     if (!currentUserId) {
       onRequireAuth();
@@ -221,6 +251,58 @@ export const FeedView: React.FC<FeedViewProps> = ({
       }
     } finally {
       setLikeBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(photo.id);
+        return next;
+      });
+    }
+  };
+
+  const handleToggleSave = async (photo: PhotoWithAuthor) => {
+    if (!currentUserId) {
+      onRequireAuth();
+      return;
+    }
+    if (saveBusyIds.has(photo.id)) return;
+
+    const currentlySaved = savedIds.has(photo.id);
+    setSaveBusyIds((prev) => new Set(prev).add(photo.id));
+    try {
+      const { error: saveErr } = currentlySaved
+        ? await supabase
+            .from('saved_photos')
+            .delete()
+            .eq('user_id', currentUserId)
+            .eq('photo_id', photo.id)
+        : await supabase.from('saved_photos').insert({
+            user_id: currentUserId,
+            photo_id: photo.id,
+          });
+
+      if (saveErr) {
+        onShowToast?.(`Could not ${currentlySaved ? 'remove saved photo' : 'save photo'}`);
+        return;
+      }
+
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (currentlySaved) next.delete(photo.id);
+        else next.add(photo.id);
+        return next;
+      });
+
+      if (!currentlySaved) {
+        await supabase.from('activity_logs').insert({
+          user_id: currentUserId,
+          actor_id: currentUserId,
+          action_type: 'save_photo',
+          target_id: photo.id,
+          description: `Saved photo "${photo.title}"`,
+          is_public: true,
+        });
+      }
+    } finally {
+      setSaveBusyIds((prev) => {
         const next = new Set(prev);
         next.delete(photo.id);
         return next;
@@ -448,6 +530,32 @@ export const FeedView: React.FC<FeedViewProps> = ({
                           ) : (
                             <Link2 className="w-4 h-4" strokeWidth={1.75} />
                           )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleToggleSave(photo);
+                          }}
+                          disabled={saveBusyIds.has(photo.id)}
+                          aria-label={
+                            savedIds.has(photo.id)
+                              ? `Remove ${photo.title} from saved photos`
+                              : `Save ${photo.title}`
+                          }
+                          aria-pressed={savedIds.has(photo.id)}
+                          title={savedIds.has(photo.id) ? 'Saved' : 'Save photo'}
+                          className={`min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl border inline-flex items-center justify-center transition-colors disabled:opacity-50 ${
+                            savedIds.has(photo.id)
+                              ? 'border-black bg-[#0A0A0A] text-white'
+                              : 'border-black/[0.08] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#0A0A0A]'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`w-4 h-4 ${savedIds.has(photo.id) ? 'fill-white' : ''}`}
+                            strokeWidth={1.75}
+                          />
                         </button>
 
                         <LikeButton
