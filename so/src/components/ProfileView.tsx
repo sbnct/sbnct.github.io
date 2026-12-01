@@ -7,10 +7,12 @@ import {
   Check,
   Flag,
   Folder,
+  LockKeyhole,
   Link2,
   LogOut,
   Pencil,
   Search,
+  Settings,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -23,8 +25,11 @@ import {
   ActivityLog,
   CinemaPhoto,
   Collection,
+  NavTab,
   Photo,
   Profile,
+  ProfileDirectoryEntry,
+  ProfilePrivacy,
   SavedPhotoItem,
 } from '../types';
 import {
@@ -47,6 +52,36 @@ import { SlidingTabs } from './SlidingTabs';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
 
 const PROFILE_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
+const PROFILE_PRIVACY_OPTIONS: {
+  value: ProfilePrivacy;
+  title: string;
+  description: string;
+}[] = [
+  {
+    value: 'public',
+    title: 'Public',
+    description: 'Anyone can view your profile and public content.',
+  },
+  {
+    value: 'followers',
+    title: 'Followers',
+    description:
+      'People must request to follow you. You can approve or reject requests; rejected users are restricted.',
+  },
+  {
+    value: 'private',
+    title: 'Private',
+    description:
+      'Only you can view your profile and content, including current followers.',
+  },
+];
+const DEFAULT_TAB_OPTIONS: { value: NavTab; label: string }[] = [
+  { value: 'add', label: 'Add' },
+  { value: 'feed', label: 'Feed' },
+  { value: 'search', label: 'Search' },
+  { value: 'gallery', label: 'Gallery' },
+  { value: 'profile', label: 'Profile' },
+];
 import { ModalPortal } from './ModalPortal';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import {
@@ -59,6 +94,7 @@ import {
   AchievementBadgeIcon,
   AchievementDetailModal,
 } from './AchievementBadge';
+import { LandingView } from './LandingView';
 
 interface ProfileViewProps {
   targetUserId: string | null;
@@ -70,6 +106,9 @@ interface ProfileViewProps {
   onOpenPost: (photoId: string) => void;
   onOpenCollection: (collectionId: string) => void;
   onOpenProfile?: (userId: string) => void;
+  defaultTab: NavTab;
+  onDefaultTabChange: (tab: NavTab) => void;
+  onNavigateTab: (tab: NavTab) => void;
   onProfileUpdated: () => void;
   onRequireAuth: () => void;
   onSignOut?: () => void;
@@ -87,6 +126,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenPost,
   onOpenCollection,
   onOpenProfile,
+  defaultTab,
+  onDefaultTabChange,
+  onNavigateTab,
   onProfileUpdated,
   onRequireAuth,
   onSignOut,
@@ -110,6 +152,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [activities, setActivities] = useState<ActivityLog[]>([]);
   const [subscribersCount, setSubscribersCount] = useState(0);
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isFollowRequested, setIsFollowRequested] = useState(false);
   const [isRestrictedByOwner, setIsRestrictedByOwner] = useState(false);
   const [achievements, setAchievements] = useState<AchievementStatus[]>([]);
   const [selectedBadge, setSelectedBadge] = useState<AchievementStatus | null>(null);
@@ -121,6 +164,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Connections modal (Followers | Following | Restricted) on own profile
   const [subscribersModalOpen, setSubscribersModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [profilePrivacyDraft, setProfilePrivacyDraft] =
+    useState<ProfilePrivacy>('public');
+  const [privacySaving, setPrivacySaving] = useState(false);
+  const [privacyError, setPrivacyError] = useState<string | null>(null);
   const [subscribersModalTab, setSubscribersModalTab] = useState<
     'followers' | 'following' | 'restricted'
   >('followers');
@@ -188,6 +237,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setActivities([]);
       setAchievements([]);
       setSubscribersCount(0);
+      setIsSubscribed(false);
+      setIsFollowRequested(false);
+      setIsRestrictedByOwner(false);
       setLoading(false);
       return;
     }
@@ -226,6 +278,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       const [
         { data: profData },
+        { data: directoryData },
         { data: photosData },
         { data: collectionsData },
         { count: subCount },
@@ -233,6 +286,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         { data: savedData },
       ] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', effectiveUserId).maybeSingle(),
+        supabase
+          .from('profile_directory')
+          .select('*')
+          .eq('id', effectiveUserId)
+          .maybeSingle(),
         supabase
           .from('photos')
           .select('*')
@@ -269,7 +327,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           .order('created_at', { ascending: false }),
       ]);
 
-      setProfile((profData as Profile) || null);
+      const directoryProfile = directoryData as ProfileDirectoryEntry | null;
+      const typedProfile =
+        (profData as Profile) ||
+        (directoryProfile
+          ? {
+              ...directoryProfile,
+              email: '',
+              bio: '',
+              created_at: directoryProfile.created_at || '',
+            }
+          : null);
+      let viewerHasRequested = false;
+      if (
+        currentUserId &&
+        currentUserId !== effectiveUserId &&
+        !viewerIsSubscriber &&
+        typedProfile?.profile_privacy === 'followers'
+      ) {
+        const { data: requestRow } = await supabase
+          .from('follow_requests')
+          .select('id')
+          .eq('requester_id', currentUserId)
+          .eq('target_user_id', effectiveUserId)
+          .maybeSingle();
+        viewerHasRequested = Boolean(requestRow);
+      }
+
+      setProfile(typedProfile);
       setPublicPhotos(
         ((photosData as Photo[]) || []).filter((p) => {
           if (p.privacy === 'public') return true;
@@ -294,6 +379,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setSubscribersCount(subCount || 0);
       setActivities((actData as ActivityLog[]) || []);
       setIsSubscribed(viewerIsSubscriber);
+      setIsFollowRequested(viewerHasRequested);
       setIsRestrictedByOwner(viewerIsRestricted);
 
       const rawSaved = (savedData as SavedPhotoItem[]) || [];
@@ -314,7 +400,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         })
       );
 
-      const typedProfile = (profData as Profile) || null;
       if (currentUserId && currentUserId === effectiveUserId) {
         const { statuses, newlyLogged } = await syncAndNotifyAchievements(
           effectiveUserId,
@@ -352,16 +437,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [loadProfileData, refreshKey]);
 
   useEffect(() => {
-    if (!editOpen && !subscribersModalOpen) return;
+    if (!editOpen && !subscribersModalOpen && !settingsOpen && !moreOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setEditOpen(false);
         setSubscribersModalOpen(false);
+        setSettingsOpen(false);
+        setMoreOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editOpen, subscribersModalOpen]);
+  }, [editOpen, subscribersModalOpen, settingsOpen, moreOpen]);
+
+  useEffect(() => {
+    setProfilePrivacyDraft(profile?.profile_privacy || 'public');
+    setPrivacyError(null);
+  }, [profile?.id, profile?.profile_privacy]);
 
   const unlockedAchievements = achievements.filter((a) => a.unlocked);
   const showCollectionsTab = isOwnProfile || publicCollections.length > 0;
@@ -632,9 +724,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const handleToggleSubscribe = async () => {
     if (!currentUserId || !profile || isOwnProfile || subBusy) return;
     if (!isSubscribed && isRestrictedByOwner) {
-      onShowToast?.('You cannot follow this user.');
+      onShowToast?.('You are restricted from viewing or following this user.');
       return;
     }
+    if (!isSubscribed && isFollowRequested) return;
+
     setSubBusy(true);
     try {
       if (isSubscribed) {
@@ -647,13 +741,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           setIsSubscribed(false);
           setSubscribersCount((c) => Math.max(0, c - 1));
         }
+      } else if (profile.profile_privacy === 'followers') {
+        const { error } = await supabase.rpc('request_profile_follow', {
+          p_target_id: profile.id,
+        });
+        if (error) {
+          onShowToast?.(`Could not send follow request: ${error.message}`);
+          return;
+        }
+        setIsFollowRequested(true);
+        onShowToast?.(`Follow request sent to @${profile.username}`);
       } else {
         const { error } = await supabase.from('subscriptions').insert({
           subscriber_id: currentUserId,
           target_user_id: profile.id,
         });
         if (error) {
-          onShowToast?.('You are restricted from following this user.');
+          onShowToast?.(`Could not follow this user: ${error.message}`);
           return;
         }
         setIsSubscribed(true);
@@ -682,6 +786,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setEditAvatarFile(null);
     setEditError(null);
     setEditOpen(true);
+  };
+
+  const handleSaveProfilePrivacy = async () => {
+    if (!currentUserId || !profile || privacySaving) return;
+    setPrivacySaving(true);
+    setPrivacyError(null);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ profile_privacy: profilePrivacyDraft })
+        .eq('id', currentUserId);
+      if (error) {
+        setPrivacyError(error.message);
+        return;
+      }
+
+      setProfile({ ...profile, profile_privacy: profilePrivacyDraft });
+      setSettingsOpen(false);
+      onShowToast?.('Profile privacy updated');
+      onProfileUpdated();
+    } finally {
+      setPrivacySaving(false);
+    }
   };
 
   const handleUnfollowUser = async (targetUser: {
@@ -832,6 +959,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     );
   }
 
+  const canViewProfileDetails =
+    isOwnProfile ||
+    (profile.profile_privacy !== 'followers' && profile.profile_privacy !== 'private') ||
+    isSubscribed;
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {showBackButton && onBack && (
@@ -881,40 +1013,42 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <p className="text-xs text-[#737373]">@{profile.username}</p>
             </div>
 
-            {profile.bio && (
+            {canViewProfileDetails && profile.bio && (
               <p className="text-xs sm:text-sm text-[#404040] leading-relaxed max-w-lg">
                 {profile.bio}
               </p>
             )}
 
-            <div className="flex items-center gap-2 text-xs text-[#525252] pt-1 tabular-nums">
-              {isOwnProfile ? (
-                <button
-                  type="button"
-                  onClick={openSubscribersModal}
-                  className="hover:text-[#0A0A0A] hover:underline transition-colors focus-visible:outline-2 focus-visible:outline-black rounded"
-                >
-                  <strong className="font-semibold text-[#0A0A0A]">
-                    {subscribersCount}
-                  </strong>{' '}
-                  {subscribersCount === 1 ? 'follower' : 'followers'}
-                </button>
-              ) : (
+            {canViewProfileDetails && (
+              <div className="flex items-center gap-2 text-xs text-[#525252] pt-1 tabular-nums">
+                {isOwnProfile ? (
+                  <button
+                    type="button"
+                    onClick={openSubscribersModal}
+                    className="hover:text-[#0A0A0A] hover:underline transition-colors focus-visible:outline-2 focus-visible:outline-black rounded"
+                  >
+                    <strong className="font-semibold text-[#0A0A0A]">
+                      {subscribersCount}
+                    </strong>{' '}
+                    {subscribersCount === 1 ? 'follower' : 'followers'}
+                  </button>
+                ) : (
+                  <span>
+                    <strong className="font-semibold text-[#0A0A0A]">
+                      {subscribersCount}
+                    </strong>{' '}
+                    {subscribersCount === 1 ? 'follower' : 'followers'}
+                  </span>
+                )}
+                <span aria-hidden="true">·</span>
                 <span>
                   <strong className="font-semibold text-[#0A0A0A]">
-                    {subscribersCount}
+                    {publicPhotos.length}
                   </strong>{' '}
-                  {subscribersCount === 1 ? 'follower' : 'followers'}
+                  {publicPhotos.length === 1 ? 'photo' : 'photos'}
                 </span>
-              )}
-              <span aria-hidden="true">·</span>
-              <span>
-                <strong className="font-semibold text-[#0A0A0A]">
-                  {publicPhotos.length}
-                </strong>{' '}
-                {publicPhotos.length === 1 ? 'photo' : 'photos'}
-              </span>
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -929,6 +1063,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               >
                 <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Edit Profile</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Open settings"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#0A0A0A] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <Settings className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Settings</span>
               </button>
               <button
                 type="button"
@@ -974,9 +1117,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={handleToggleSubscribe}
-                    disabled={subBusy}
+                    disabled={subBusy || isFollowRequested}
                     className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
-                      isSubscribed
+                      isSubscribed || isFollowRequested
                         ? 'bg-[#F5F5F7] text-[#0A0A0A] border border-black/[0.1]'
                         : 'bg-[#0A0A0A] text-white hover:bg-black/85'
                     }`}
@@ -985,6 +1128,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <>
                         <Check className="w-3.5 h-3.5" />
                         <span>Following</span>
+                      </>
+                    ) : isFollowRequested ? (
+                      <>
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>Requested</span>
+                      </>
+                    ) : profile.profile_privacy === 'followers' ? (
+                      <>
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Request to Follow</span>
                       </>
                     ) : (
                       <>
@@ -1031,26 +1184,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Segmented Tabs with sliding focus pill */}
-      <div className="my-6 w-full sm:w-fit overflow-x-auto">
-        <SlidingTabs
-          value={activeTab}
-          onChange={setActiveTab}
-          className="w-max min-w-full sm:min-w-0"
-          buttonClassName="min-h-[38px] px-4 py-1.5 text-xs"
-          items={[
-            { id: 'photos', label: 'Photos' },
-            ...(showCollectionsTab
-              ? [{ id: 'collections' as const, label: 'Collections' }]
-              : []),
-            ...(showAchievementsTab
-              ? [{ id: 'achievements' as const, label: 'Achievements' }]
-              : []),
-            ...(showSavedTab ? [{ id: 'saved' as const, label: 'Saved Photos' }] : []),
-            { id: 'activity', label: 'Recent Activity' },
-          ]}
-        />
-      </div>
+      {!canViewProfileDetails ? (
+        <div className="mt-8 rounded-3xl border border-black/[0.08] bg-[#FAFAFA] p-6 text-center">
+          <LockKeyhole className="w-5 h-5 mx-auto mb-2 text-[#737373]" strokeWidth={1.75} />
+          <p className="text-sm font-medium text-[#0A0A0A]">
+            This profile is visible to approved followers
+          </p>
+          <p className="mt-1 text-xs text-[#737373]">
+            {isFollowRequested
+              ? 'Your follow request is waiting for approval.'
+              : 'Send a follow request to see profile details and content.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Segmented Tabs with sliding focus pill */}
+          <div className="my-6 w-full sm:w-fit overflow-x-auto">
+            <SlidingTabs
+              value={activeTab}
+              onChange={setActiveTab}
+              className="w-max min-w-full sm:min-w-0"
+              buttonClassName="min-h-[38px] px-4 py-1.5 text-xs"
+              items={[
+                { id: 'photos', label: 'Photos' },
+                ...(showCollectionsTab
+                  ? [{ id: 'collections' as const, label: 'Collections' }]
+                  : []),
+                ...(showAchievementsTab
+                  ? [{ id: 'achievements' as const, label: 'Achievements' }]
+                  : []),
+                ...(showSavedTab ? [{ id: 'saved' as const, label: 'Saved Photos' }] : []),
+                { id: 'activity', label: 'Recent Activity' },
+              ]}
+            />
+          </div>
 
       <div key={activeTab} className="animate-tab-panel">
 
@@ -1396,6 +1563,171 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       </div>
+        </>
+      )}
+
+      {settingsOpen && isOwnProfile && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Profile settings"
+            onClick={() => setSettingsOpen(false)}
+          >
+            <div
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white text-[#0A0A0A] border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-6 shadow-2xl animate-modal-pop"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">Settings</h2>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  aria-label="Close settings"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full hover:bg-[#F5F5F7]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  openEditModal();
+                }}
+                className="w-full min-h-[48px] px-4 rounded-xl border border-black/[0.08] bg-white hover:bg-[#F5F5F7] text-sm font-medium inline-flex items-center justify-between gap-3 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Pencil className="w-4 h-4" />
+                  Edit Profile
+                </span>
+                <span className="text-[#737373]">›</span>
+              </button>
+
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Privacy</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#737373]">
+                    Choose who can access your profile, photos, collections, saved items, and activity.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {PROFILE_PRIVACY_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={profilePrivacyDraft === option.value}
+                      onClick={() => setProfilePrivacyDraft(option.value)}
+                      className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
+                        profilePrivacyDraft === option.value
+                          ? 'border-[#0A0A0A] bg-[#F5F5F7]'
+                          : 'border-black/[0.08] hover:bg-[#FAFAFA]'
+                      }`}
+                    >
+                      <span className="block text-xs font-semibold">{option.title}</span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-[#737373]">
+                        {option.description}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {privacyError && (
+                  <p role="alert" className="text-xs text-red-700">
+                    {privacyError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSaveProfilePrivacy}
+                  disabled={
+                    privacySaving ||
+                    profilePrivacyDraft === (profile.profile_privacy || 'public')
+                  }
+                  className="min-h-[40px] px-4 rounded-xl bg-[#0A0A0A] text-white text-xs font-medium hover:bg-black/85 disabled:opacity-40"
+                >
+                  {privacySaving ? 'Saving...' : 'Save privacy'}
+                </button>
+              </section>
+
+              <section className="space-y-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Default tab</h3>
+                  <p className="mt-1 text-xs text-[#737373]">
+                    Choose which app section opens when you sign in.
+                  </p>
+                </div>
+                <select
+                  value={defaultTab}
+                  onChange={(event) => {
+                    const selected = DEFAULT_TAB_OPTIONS.find(
+                      (option) => option.value === event.target.value
+                    );
+                    if (selected) onDefaultTabChange(selected.value);
+                  }}
+                  aria-label="Default tab"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-black/[0.1] bg-white text-sm outline-none focus:border-[#0A0A0A]"
+                >
+                  {DEFAULT_TAB_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">More</h3>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(true)}
+                  className="w-full min-h-[44px] px-4 rounded-xl border border-black/[0.08] bg-white hover:bg-[#F5F5F7] text-xs font-medium inline-flex items-center justify-between transition-colors"
+                >
+                  <span>View landing page</span>
+                  <span className="text-[#737373]">›</span>
+                </button>
+              </section>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {moreOpen && isOwnProfile && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[60] overflow-y-auto bg-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Landing page"
+          >
+            <button
+              type="button"
+              onClick={() => setMoreOpen(false)}
+              className="fixed left-4 top-4 z-[61] min-h-[42px] px-4 rounded-xl border border-black/[0.1] bg-white/95 text-xs font-medium text-[#0A0A0A] shadow-sm inline-flex items-center gap-2 hover:bg-[#F5F5F7]"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Go back
+            </button>
+            <LandingView
+              onGetStarted={() => {
+                setMoreOpen(false);
+                onRequireAuth();
+              }}
+              onSignIn={() => {
+                setMoreOpen(false);
+                onRequireAuth();
+              }}
+              onExploreFeed={() => {
+                setMoreOpen(false);
+                setSettingsOpen(false);
+                onNavigateTab('feed');
+              }}
+            />
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Edit Profile Modal (General Only) */}
       {editOpen && (

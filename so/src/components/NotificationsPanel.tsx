@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Ban,
   Bell,
+  Check,
   Heart,
   Image as ImageIcon,
   RefreshCw,
   UserCheck,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AppNotification } from '../types';
@@ -45,6 +47,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [restrictedIds, setRestrictedIds] = useState<Set<string>>(new Set());
   const [busyActorId, setBusyActorId] = useState<string | null>(null);
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [schemaMissing, setSchemaMissing] = useState(false);
 
@@ -169,6 +172,47 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
     }
   };
 
+  const handleFollowRequest = async (
+    event: React.MouseEvent,
+    notification: AppNotification,
+    accept: boolean
+  ) => {
+    event.stopPropagation();
+    const requestId = notification.follow_request_id;
+    if (!requestId || busyRequestId) return;
+
+    setBusyRequestId(requestId);
+    try {
+      const { data, error } = await supabase.rpc('respond_to_follow_request', {
+        p_request_id: requestId,
+        p_accept: accept,
+      });
+      if (error) {
+        onShowToast?.(`Could not ${accept ? 'approve' : 'reject'} follow request: ${error.message}`);
+        return;
+      }
+      if (!data) {
+        onShowToast?.('This follow request is no longer available.');
+        await loadAll();
+        return;
+      }
+
+      setItems((prev) => prev.filter((item) => item.id !== notification.id));
+      const actorId = notification.actor?.id;
+      if (!accept && actorId) {
+        setRestrictedIds((prev) => new Set(prev).add(actorId));
+      }
+      onShowToast?.(
+        accept
+          ? `Approved @${notification.actor?.username || 'user'}`
+          : `Rejected and restricted @${notification.actor?.username || 'user'}`
+      );
+      await loadAll();
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
   if (loading && items.length === 0) {
     return (
       <div className="space-y-3 animate-pulse py-2">
@@ -237,7 +281,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
         const isBusy = actor ? busyActorId === actor.id : false;
 
         const handleOpenTarget = () => {
-          if (notif.type === 'follow' && actor) {
+          if ((notif.type === 'follow' || notif.type === 'follow_request') && actor) {
             onCloseModal?.();
             onOpenProfile(actor.id);
           } else if (notif.photo_id) {
@@ -291,7 +335,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                 <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-white border border-black/[0.08] flex items-center justify-center">
                   {isBanNotification ? (
                     <Ban className="w-2.5 h-2.5 text-red-600" strokeWidth={2.2} />
-                  ) : notif.type === 'follow' ? (
+                  ) : notif.type === 'follow' || notif.type === 'follow_request' ? (
                     <UserPlus className="w-2.5 h-2.5 text-[#0A0A0A]" strokeWidth={2.2} />
                   ) : notif.type === 'like' ? (
                     <Heart className="w-2.5 h-2.5 text-[#E11D48] fill-[#E11D48]" strokeWidth={2} />
@@ -352,6 +396,8 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                       </span>{' '}
                       {notif.type === 'follow' ? (
                         <span>just started following you!</span>
+                      ) : notif.type === 'follow_request' ? (
+                        <span>requested to follow you.</span>
                       ) : (
                         <span>
                           posted a new photo
@@ -368,7 +414,30 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
             </div>
 
             {/* Right controls */}
-            {notif.type === 'follow' && actor ? (
+            {notif.type === 'follow_request' && notif.follow_request_id ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={busyRequestId === notif.follow_request_id}
+                  onClick={(event) => handleFollowRequest(event, notif, true)}
+                  aria-label={`Approve follow request from ${actorLabel}`}
+                  title="Approve request"
+                  className="min-h-[36px] min-w-[36px] p-2 rounded-xl bg-[#0A0A0A] hover:bg-black/85 text-white inline-flex items-center justify-center transition-colors disabled:opacity-50"
+                >
+                  <Check className="w-4 h-4" strokeWidth={1.85} />
+                </button>
+                <button
+                  type="button"
+                  disabled={busyRequestId === notif.follow_request_id}
+                  onClick={(event) => handleFollowRequest(event, notif, false)}
+                  aria-label={`Reject follow request from ${actorLabel}`}
+                  title="Reject and restrict"
+                  className="min-h-[36px] min-w-[36px] p-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 inline-flex items-center justify-center transition-colors disabled:opacity-50"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.85} />
+                </button>
+              </div>
+            ) : notif.type === 'follow' && actor ? (
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"

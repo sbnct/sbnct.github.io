@@ -72,6 +72,13 @@ interface CinemaState {
   index: number;
 }
 
+const DEFAULT_TAB_STORAGE_PREFIX = 'startorigin:default-tab:';
+const DEFAULT_TAB_VALUES: NavTab[] = ['add', 'feed', 'search', 'gallery', 'profile'];
+
+function isDefaultTab(value: string | null): value is NavTab {
+  return DEFAULT_TAB_VALUES.some((tab) => tab === value);
+}
+
 function isAdminPath(): boolean {
   if (typeof window === 'undefined') return false;
   const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
@@ -147,6 +154,7 @@ function AppContent() {
   const [browseAsGuest, setBrowseAsGuest] = useState<boolean>(hasDeepLinkParam);
   const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null);
   const [routeStack, setRouteStack] = useState<RouteEntry[]>(getInitialRouteStack);
+  const [defaultTab, setDefaultTab] = useState<NavTab>('add');
   const [cinemaState, setCinemaState] = useState<CinemaState | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
@@ -259,6 +267,36 @@ function AppContent() {
     return () => subscription.unsubscribe();
   }, [loadCurrentProfile]);
 
+  useEffect(() => {
+    if (!authReady) return;
+    const userId = session?.user?.id;
+    if (!userId) {
+      setDefaultTab('add');
+      return;
+    }
+
+    try {
+      const savedTab = window.localStorage.getItem(
+        `${DEFAULT_TAB_STORAGE_PREFIX}${userId}`
+      );
+      if (!isDefaultTab(savedTab)) {
+        setDefaultTab('add');
+        return;
+      }
+
+      setDefaultTab(savedTab);
+      if (!hasDeepLinkParam()) {
+        setRouteStack((current) =>
+          current.length === 1 && current[0].tab === 'add'
+            ? [{ tab: savedTab }]
+            : current
+        );
+      }
+    } catch {
+      showToast('Could not load your default tab setting.');
+    }
+  }, [authReady, session?.user?.id, showToast]);
+
   const refreshUnreadCount = useCallback(async (uid?: string | null) => {
     if (!uid) {
       setUnreadNotificationsCount(0);
@@ -358,6 +396,18 @@ function AppContent() {
   const handleSelectTab = (tab: NavTab) => {
     setRouteStack([{ tab }]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDefaultTabChange = (tab: NavTab) => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    try {
+      window.localStorage.setItem(`${DEFAULT_TAB_STORAGE_PREFIX}${userId}`, tab);
+      setDefaultTab(tab);
+      showToast('Default tab updated.');
+    } catch {
+      showToast('Could not save your default tab setting.');
+    }
   };
 
   const handleOpenPost = (photoId: string) => {
@@ -552,6 +602,9 @@ function AppContent() {
           onOpenPost={handleOpenPost}
           onOpenCollection={handleOpenCollection}
           onOpenProfile={handleOpenProfile}
+          defaultTab={defaultTab}
+          onDefaultTabChange={handleDefaultTabChange}
+          onNavigateTab={handleSelectTab}
           onProfileUpdated={() => {
             loadCurrentProfile(session);
             bumpRefresh();
@@ -638,6 +691,9 @@ function AppContent() {
             onOpenPost={handleOpenPost}
             onOpenCollection={handleOpenCollection}
             onOpenProfile={handleOpenProfile}
+            defaultTab={defaultTab}
+            onDefaultTabChange={handleDefaultTabChange}
+            onNavigateTab={handleSelectTab}
             onProfileUpdated={() => {
               loadCurrentProfile(session);
               bumpRefresh();

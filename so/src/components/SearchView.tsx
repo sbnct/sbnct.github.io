@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, Clock, Pin, Search as SearchIcon, User as UserIcon, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { CinemaPhoto, PhotoWithAuthor, Profile } from '../types';
+import { CinemaPhoto, PhotoWithAuthor, Profile, ProfileDirectoryEntry } from '../types';
 import { formatDate, getInitials } from '../lib/utils';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -72,15 +72,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .ilike('username', 'rolee')
               .maybeSingle(),
             supabase
-              .from('profiles')
+              .from('profile_directory')
               .select('*')
               .order('created_at', { ascending: false })
+              .not('created_at', 'is', null)
               .limit(1)
               .maybeSingle(),
             supabase
-              .from('profiles')
+              .from('profile_directory')
               .select('*')
-              .order('created_at', { ascending: false })
+              .order('created_at', { ascending: false, nullsFirst: false })
               .limit(200),
             supabase
               .from('photos')
@@ -90,7 +91,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .limit(24),
           ]);
 
-          setLastJoinedUser((latestUser as Profile) || null);
+          const toProfile = (entry: ProfileDirectoryEntry): Profile => ({
+            ...entry,
+            email: '',
+            bio: '',
+            created_at: entry.created_at || '',
+          });
+          setLastJoinedUser(latestUser ? toProfile(latestUser as ProfileDirectoryEntry) : null);
           setHallOfFameUsers(
             [pinnedSubnocte, guidelinesAuthor, earlyTester].filter(Boolean) as Profile[]
           );
@@ -99,7 +106,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
           for (const featuredUser of [pinnedSubnocte, guidelinesAuthor, earlyTester]) {
             if (featuredUser) combinedUsers.push(featuredUser as Profile);
           }
-          for (const u of (allUsersRows as Profile[]) || []) {
+          for (const directoryEntry of (allUsersRows as ProfileDirectoryEntry[]) || []) {
+            const u = toProfile(directoryEntry);
             if (!combinedUsers.some((existing) => existing.id === u.id)) {
               combinedUsers.push(u);
             }
@@ -115,7 +123,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
         const pattern = `%${trimmed}%`;
         const [{ data: matchedUsers }, { data: matchedPhotos }] = await Promise.all([
           supabase
-            .from('profiles')
+            .from('profile_directory')
             .select('*')
             .or(`name.ilike.${pattern},username.ilike.${pattern}`)
             .limit(40),
@@ -128,7 +136,14 @@ export const SearchView: React.FC<SearchViewProps> = ({
             .limit(40),
         ]);
 
-        const sortedMatchedUsers = [...((matchedUsers as Profile[]) || [])].sort(
+        const sortedMatchedUsers = [
+          ...(((matchedUsers as ProfileDirectoryEntry[]) || []).map((entry) => ({
+            ...entry,
+            email: '',
+            bio: '',
+            created_at: entry.created_at || '',
+          })) as Profile[]),
+        ].sort(
           (a, b) => {
             const aPinned = ['subnocte', 'w1nterxd'].includes(a.username.toLowerCase())
               ? 1
@@ -320,8 +335,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                         />
                       </div>
                       <p className="text-xs text-[#737373] truncate">
-                        @{lastJoinedUser.username} · Joined{' '}
-                        {formatDate(lastJoinedUser.created_at)}
+                        @{lastJoinedUser.username}
+                        {lastJoinedUser.profile_privacy !== 'followers' &&
+                          lastJoinedUser.created_at && (
+                            <> · Joined {formatDate(lastJoinedUser.created_at)}</>
+                          )}
                       </p>
                     </div>
                   </button>

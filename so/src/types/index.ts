@@ -1,4 +1,5 @@
 export type NavTab = 'feed' | 'search' | 'add' | 'gallery' | 'notifications' | 'profile';
+export type ProfilePrivacy = 'public' | 'followers' | 'private';
 
 export type VisibilityLevel = 'public' | 'followers' | 'limited' | 'unlisted' | 'private';
 export type PhotoPrivacy = VisibilityLevel;
@@ -12,9 +13,22 @@ export interface Profile {
   bio: string;
   avatar_url: string;
   is_verified?: boolean;
+  profile_privacy?: ProfilePrivacy;
   banned_until?: string | null;
   ban_reason?: string | null;
   created_at: string;
+}
+
+export interface ProfileDirectoryEntry {
+  id: string;
+  name: string;
+  username: string;
+  avatar_url: string;
+  is_verified?: boolean;
+  profile_privacy: ProfilePrivacy;
+  banned_until?: string | null;
+  ban_reason?: string | null;
+  created_at: string | null;
 }
 
 export interface Collection {
@@ -62,7 +76,7 @@ export interface ActivityLog {
   created_at: string;
 }
 
-export type NotificationType = 'follow' | 'new_post' | 'like' | 'ban';
+export type NotificationType = 'follow' | 'follow_request' | 'new_post' | 'like' | 'ban';
 
 export interface AppNotification {
   id: string;
@@ -70,13 +84,14 @@ export interface AppNotification {
   actor_id: string | null;
   type: NotificationType;
   photo_id: string | null;
+  follow_request_id?: string | null;
   ban_until?: string | null;
   ban_reason?: string | null;
   is_read: boolean;
   created_at: string;
   actor?: Pick<
     Profile,
-    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'profile_privacy' | 'banned_until' | 'ban_reason'
   > | null;
   photo?: Pick<Photo, 'id' | 'title' | 'image_url'> | null;
 }
