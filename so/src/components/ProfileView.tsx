@@ -985,7 +985,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {settingsOpen && isOwnProfile ? (
-        <section className="max-w-2xl mx-auto space-y-6">
+        <section className="max-w-2xl mx-auto space-y-6 animate-tab-panel">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1070,10 +1070,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="min-h-[44px] px-4 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#525252] inline-flex items-center gap-2 transition-colors"
+              aria-label="Sign out"
+              title="Sign out"
+              className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] inline-flex items-center justify-center transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              Sign out
             </button>
           )}
         </section>
@@ -1204,10 +1205,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={onSignOut}
                   aria-label="Sign out"
                   title="Sign out"
-                  className="min-h-[44px] px-3 py-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] hover:text-[#0A0A0A] inline-flex items-center justify-center gap-2 text-xs font-medium transition-colors shrink-0"
+                  className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] hover:text-[#0A0A0A] inline-flex items-center justify-center transition-colors shrink-0"
                 >
                   <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Sign out</span>
                 </button>
               )}
             </>
