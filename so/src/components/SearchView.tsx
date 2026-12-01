@@ -51,6 +51,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           const [
             { data: pinnedSubnocte },
             { data: guidelinesAuthor },
+            { data: earlyTester },
             { data: latestUser },
             { data: allUsersRows },
             { data: recentPhotos },
@@ -64,6 +65,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .from('profiles')
               .select('*')
               .ilike('username', 'w1nterxd')
+              .maybeSingle(),
+            supabase
+              .from('profiles')
+              .select('*')
+              .ilike('username', 'rolee')
               .maybeSingle(),
             supabase
               .from('profiles')
@@ -86,11 +92,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
           setLastJoinedUser((latestUser as Profile) || null);
           setHallOfFameUsers(
-            [pinnedSubnocte, guidelinesAuthor].filter(Boolean) as Profile[]
+            [pinnedSubnocte, guidelinesAuthor, earlyTester].filter(Boolean) as Profile[]
           );
 
           const combinedUsers: Profile[] = [];
-          for (const featuredUser of [pinnedSubnocte, guidelinesAuthor]) {
+          for (const featuredUser of [pinnedSubnocte, guidelinesAuthor, earlyTester]) {
             if (featuredUser) combinedUsers.push(featuredUser as Profile);
           }
           for (const u of (allUsersRows as Profile[]) || []) {
@@ -373,9 +379,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                             @{u.username}
                           </p>
                           <p className="text-[11px] text-[#737373] truncate">
-                            {u.username.toLowerCase() === 'w1nterxd'
-                              ? 'Author of Photos Guidelines'
-                              : 'CEO and Founder'}
+                            {u.username.toLowerCase() === 'rolee'
+                              ? '#1 Early Tester'
+                              : u.username.toLowerCase() === 'w1nterxd'
+                                ? 'Author of Photos Guidelines'
+                                : 'CEO and Founder'}
                           </p>
                         </div>
                       </div>
