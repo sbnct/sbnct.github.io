@@ -165,6 +165,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // Connections modal (Followers | Following | Restricted) on own profile
   const [subscribersModalOpen, setSubscribersModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [privacySettingsOpen, setPrivacySettingsOpen] = useState(false);
+  const [defaultTabSettingsOpen, setDefaultTabSettingsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [profilePrivacyDraft, setProfilePrivacyDraft] =
     useState<ProfilePrivacy>('public');
@@ -437,18 +439,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [loadProfileData, refreshKey]);
 
   useEffect(() => {
-    if (!editOpen && !subscribersModalOpen && !settingsOpen && !moreOpen) return;
+    if (
+      !editOpen &&
+      !subscribersModalOpen &&
+      !settingsOpen &&
+      !privacySettingsOpen &&
+      !defaultTabSettingsOpen &&
+      !moreOpen
+    ) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setEditOpen(false);
-        setSubscribersModalOpen(false);
-        setSettingsOpen(false);
-        setMoreOpen(false);
+        if (moreOpen) setMoreOpen(false);
+        else if (editOpen) setEditOpen(false);
+        else if (privacySettingsOpen) setPrivacySettingsOpen(false);
+        else if (defaultTabSettingsOpen) setDefaultTabSettingsOpen(false);
+        else if (subscribersModalOpen) setSubscribersModalOpen(false);
+        else setSettingsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editOpen, subscribersModalOpen, settingsOpen, moreOpen]);
+  }, [
+    editOpen,
+    subscribersModalOpen,
+    settingsOpen,
+    privacySettingsOpen,
+    defaultTabSettingsOpen,
+    moreOpen,
+  ]);
 
   useEffect(() => {
     setProfilePrivacyDraft(profile?.profile_privacy || 'public');
@@ -803,7 +821,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       }
 
       setProfile({ ...profile, profile_privacy: profilePrivacyDraft });
-      setSettingsOpen(false);
+      setPrivacySettingsOpen(false);
       onShowToast?.('Profile privacy updated');
       onProfileUpdated();
     } finally {
@@ -966,6 +984,101 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      {settingsOpen && isOwnProfile ? (
+        <section className="max-w-2xl mx-auto space-y-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              aria-label="Back to profile"
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-black/[0.1] bg-white hover:bg-[#F5F5F7] inline-flex items-center justify-center"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div>
+              <h1 className="text-xl font-semibold text-[#0A0A0A]">Settings</h1>
+              <p className="text-xs text-[#737373]">Manage your profile and app preferences.</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={openEditModal}
+              className="w-full min-h-[64px] px-4 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#FAFAFA] text-left inline-flex items-center justify-between gap-4 transition-colors"
+            >
+              <span className="flex items-center gap-3">
+                <Pencil className="w-4 h-4 text-[#525252]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#0A0A0A]">Edit profile</span>
+                  <span className="block mt-0.5 text-xs text-[#737373]">Update your name, username, bio, and avatar.</span>
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPrivacySettingsOpen(true)}
+              className="w-full min-h-[64px] px-4 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#FAFAFA] text-left inline-flex items-center justify-between gap-4 transition-colors"
+            >
+              <span className="flex items-center gap-3">
+                <LockKeyhole className="w-4 h-4 text-[#525252]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#0A0A0A]">Privacy</span>
+                  <span className="block mt-0.5 text-xs text-[#737373]">
+                    {PROFILE_PRIVACY_OPTIONS.find(
+                      (option) => option.value === (profile.profile_privacy || 'public')
+                    )?.title || 'Public'}
+                  </span>
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDefaultTabSettingsOpen(true)}
+              className="w-full min-h-[64px] px-4 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#FAFAFA] text-left inline-flex items-center justify-between gap-4 transition-colors"
+            >
+              <span className="flex items-center gap-3">
+                <Settings className="w-4 h-4 text-[#525252]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#0A0A0A]">Default tab</span>
+                  <span className="block mt-0.5 text-xs text-[#737373]">
+                    {DEFAULT_TAB_OPTIONS.find((option) => option.value === defaultTab)?.label || 'Add'}
+                  </span>
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              className="w-full min-h-[64px] px-4 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#FAFAFA] text-left inline-flex items-center justify-between gap-4 transition-colors"
+            >
+              <span>
+                <span className="block text-sm font-medium text-[#0A0A0A]">More</span>
+                <span className="block mt-0.5 text-xs text-[#737373]">View the landing page.</span>
+              </span>
+              <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
+            </button>
+          </div>
+
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="min-h-[44px] px-4 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#525252] inline-flex items-center gap-2 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              Sign out
+            </button>
+          )}
+        </section>
+      ) : (
+      <>
       {showBackButton && onBack && (
         <button
           type="button"
@@ -1058,14 +1171,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <PWAInstallButton compact />
               <button
                 type="button"
-                onClick={openEditModal}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#0A0A0A] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-              >
-                <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Edit Profile</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setSettingsOpen(true)}
                 aria-label="Open settings"
                 className="min-h-[44px] px-4 py-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#0A0A0A] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
@@ -1099,9 +1204,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={onSignOut}
                   aria-label="Sign out"
                   title="Sign out"
-                  className="md:hidden min-h-[44px] min-w-[44px] p-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] hover:text-[#0A0A0A] inline-flex items-center justify-center transition-colors shrink-0"
+                  className="min-h-[44px] px-3 py-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] hover:text-[#0A0A0A] inline-flex items-center justify-center gap-2 text-xs font-medium transition-colors shrink-0"
                 >
                   <LogOut className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Sign out</span>
                 </button>
               )}
             </>
@@ -1566,79 +1672,72 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </>
       )}
 
-      {settingsOpen && isOwnProfile && (
+      </>
+      )}
+
+      {privacySettingsOpen && isOwnProfile && (
         <ModalPortal>
           <div
             className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
             role="dialog"
             aria-modal="true"
-            aria-label="Profile settings"
-            onClick={() => setSettingsOpen(false)}
+            aria-label="Privacy settings"
+            onClick={() => setPrivacySettingsOpen(false)}
           >
             <div
               onClick={(event) => event.stopPropagation()}
-              className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white text-[#0A0A0A] border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-6 shadow-2xl animate-modal-pop"
+              className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white text-[#0A0A0A] border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-5 shadow-2xl animate-modal-pop"
             >
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">Settings</h2>
+                <div>
+                  <h2 className="text-lg font-semibold">Privacy</h2>
+                  <p className="mt-1 text-xs text-[#737373]">
+                    Choose who can access your profile and content.
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setSettingsOpen(false)}
-                  aria-label="Close settings"
+                  onClick={() => setPrivacySettingsOpen(false)}
+                  aria-label="Close privacy settings"
                   className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full hover:bg-[#F5F5F7]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  openEditModal();
-                }}
-                className="w-full min-h-[48px] px-4 rounded-xl border border-black/[0.08] bg-white hover:bg-[#F5F5F7] text-sm font-medium inline-flex items-center justify-between gap-3 transition-colors"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Pencil className="w-4 h-4" />
-                  Edit Profile
-                </span>
-                <span className="text-[#737373]">›</span>
-              </button>
-
-              <section className="space-y-3">
-                <div>
-                  <h3 className="text-sm font-semibold">Privacy</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#737373]">
-                    Choose who can access your profile, photos, collections, saved items, and activity.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  {PROFILE_PRIVACY_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={profilePrivacyDraft === option.value}
-                      onClick={() => setProfilePrivacyDraft(option.value)}
-                      className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
-                        profilePrivacyDraft === option.value
-                          ? 'border-[#0A0A0A] bg-[#F5F5F7]'
-                          : 'border-black/[0.08] hover:bg-[#FAFAFA]'
-                      }`}
-                    >
-                      <span className="block text-xs font-semibold">{option.title}</span>
-                      <span className="mt-1 block text-[11px] leading-relaxed text-[#737373]">
-                        {option.description}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                {privacyError && (
-                  <p role="alert" className="text-xs text-red-700">
-                    {privacyError}
-                  </p>
-                )}
+              <div role="radiogroup" aria-label="Profile privacy" className="space-y-2">
+                {PROFILE_PRIVACY_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={profilePrivacyDraft === option.value}
+                    onClick={() => setProfilePrivacyDraft(option.value)}
+                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
+                      profilePrivacyDraft === option.value
+                        ? 'border-[#0A0A0A] bg-[#F5F5F7]'
+                        : 'border-black/[0.08] hover:bg-[#FAFAFA]'
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold">{option.title}</span>
+                    <span className="mt-1 block text-[11px] leading-relaxed text-[#737373]">
+                      {option.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {privacyError && (
+                <p role="alert" className="text-xs text-red-700">
+                  {privacyError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPrivacySettingsOpen(false)}
+                  className="min-h-[40px] px-4 rounded-xl border border-black/[0.1] bg-white text-xs font-medium hover:bg-[#F5F5F7]"
+                >
+                  Cancel
+                </button>
                 <button
                   type="button"
                   onClick={handleSaveProfilePrivacy}
@@ -1650,45 +1749,64 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 >
                   {privacySaving ? 'Saving...' : 'Save privacy'}
                 </button>
-              </section>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
-              <section className="space-y-2">
+      {defaultTabSettingsOpen && isOwnProfile && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Default tab settings"
+            onClick={() => setDefaultTabSettingsOpen(false)}
+          >
+            <div
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-md bg-white text-[#0A0A0A] border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-4 shadow-2xl animate-modal-pop"
+            >
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold">Default tab</h3>
+                  <h2 className="text-lg font-semibold">Default tab</h2>
                   <p className="mt-1 text-xs text-[#737373]">
                     Choose which app section opens when you sign in.
                   </p>
                 </div>
-                <select
-                  value={defaultTab}
-                  onChange={(event) => {
-                    const selected = DEFAULT_TAB_OPTIONS.find(
-                      (option) => option.value === event.target.value
-                    );
-                    if (selected) onDefaultTabChange(selected.value);
-                  }}
-                  aria-label="Default tab"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-black/[0.1] bg-white text-sm outline-none focus:border-[#0A0A0A]"
-                >
-                  {DEFAULT_TAB_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-sm font-semibold">More</h3>
                 <button
                   type="button"
-                  onClick={() => setMoreOpen(true)}
-                  className="w-full min-h-[44px] px-4 rounded-xl border border-black/[0.08] bg-white hover:bg-[#F5F5F7] text-xs font-medium inline-flex items-center justify-between transition-colors"
+                  onClick={() => setDefaultTabSettingsOpen(false)}
+                  aria-label="Close default tab settings"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full hover:bg-[#F5F5F7]"
                 >
-                  <span>View landing page</span>
-                  <span className="text-[#737373]">›</span>
+                  <X className="w-4 h-4" />
                 </button>
-              </section>
+              </div>
+              <div className="space-y-2">
+                {DEFAULT_TAB_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={defaultTab === option.value}
+                    onClick={() => {
+                      onDefaultTabChange(option.value);
+                      setDefaultTabSettingsOpen(false);
+                    }}
+                    className={`w-full min-h-[44px] px-4 rounded-xl border text-left text-sm inline-flex items-center justify-between transition-colors ${
+                      defaultTab === option.value
+                        ? 'border-[#0A0A0A] bg-[#F5F5F7] font-medium'
+                        : 'border-black/[0.08] hover:bg-[#FAFAFA]'
+                    }`}
+                  >
+                    <span>{option.label}</span>
+                    {defaultTab === option.value && (
+                      <Check className="w-4 h-4" strokeWidth={2} />
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </ModalPortal>
