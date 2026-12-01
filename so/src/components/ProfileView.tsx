@@ -1626,19 +1626,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                               type="button"
                               disabled={busy}
                               onClick={() => handleRemoveSubscriber(subUser)}
-                              className="min-h-[34px] px-2.5 py-1.5 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.08] text-[11px] font-medium text-[#0A0A0A] inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
+                              aria-label={`Remove @${subUser.username} from followers`}
+                              title="Remove from followers"
+                              className="min-h-[34px] min-w-[34px] rounded-xl bg-[#F5F5F7] hover:bg-black/[0.08] text-[#0A0A0A] inline-flex items-center justify-center transition-colors disabled:opacity-40"
                             >
                               <UserX className="w-3.5 h-3.5" />
-                              <span>Remove</span>
                             </button>
                             <button
                               type="button"
                               disabled={busy}
                               onClick={() => handleRestrictSubscriber(subUser)}
-                              className="min-h-[34px] px-2.5 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-medium inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
+                              aria-label={`Restrict @${subUser.username} from following`}
+                              title="Restrict from following"
+                              className="min-h-[34px] min-w-[34px] rounded-xl border border-red-200 text-red-600 hover:bg-red-50 inline-flex items-center justify-center transition-colors disabled:opacity-40"
                             >
                               <Ban className="w-3.5 h-3.5" />
-                              <span>Restrict</span>
                             </button>
                           </div>
                         </div>

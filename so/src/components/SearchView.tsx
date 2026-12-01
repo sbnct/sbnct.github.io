@@ -382,7 +382,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                             {u.username.toLowerCase() === 'rolee'
                               ? '#1 Early Tester'
                               : u.username.toLowerCase() === 'w1nterxd'
-                                ? 'Author of Photos Guidelines'
+                                ? 'Windows app developer & Tester'
                                 : 'CEO and Founder'}
                           </p>
                         </div>

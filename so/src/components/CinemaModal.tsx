@@ -1,18 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Bookmark,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Heart,
+  Link2,
   Minus,
   Plus,
   RotateCcw,
   X,
 } from 'lucide-react';
 import { CinemaPhoto } from '../types';
+import { supabase } from '../lib/supabase';
+import { copyTextToClipboard, getPhotoShareUrl } from '../lib/utils';
+import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { ModalPortal } from './ModalPortal';
 
 interface CinemaModalProps {
   items: CinemaPhoto[];
   initialIndex: number;
+  currentUserId: string | null;
+  onRequireAuth: () => void;
+  onShowToast?: (msg: string) => void;
   onClose: () => void;
 }
 
@@ -22,6 +32,9 @@ const MAX_SCALE = 4;
 export const CinemaModal: React.FC<CinemaModalProps> = ({
   items,
   initialIndex,
+  currentUserId,
+  onRequireAuth,
+  onShowToast,
   onClose,
 }) => {
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -29,6 +42,12 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [swipeX, setSwipeX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [liked, setLiked] = useState(false);
+  const [likeBusy, setLikeBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const panStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(
     null
@@ -45,6 +64,50 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
   const hasMultiple = items.length > 1;
   const hasPrev = hasMultiple && activeIndex > 0;
   const hasNext = hasMultiple && activeIndex < items.length - 1;
+
+  useEffect(() => {
+    let active = true;
+    setCopied(false);
+    setLikeCount(0);
+    setLiked(false);
+    setSaved(false);
+
+    if (!photo) {
+      return;
+    }
+
+    fetchPhotoLikesMap([photo.id], currentUserId).then((result) => {
+      if (!active) return;
+      setLikeCount(result.counts[photo.id] || 0);
+      setLiked(result.likedIds.has(photo.id));
+    });
+
+    if (!currentUserId) {
+      setSaved(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    supabase
+      .from('saved_photos')
+      .select('id')
+      .eq('user_id', currentUserId)
+      .eq('photo_id', photo.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          onShowToast?.('Could not load saved photo status');
+          return;
+        }
+        setSaved(Boolean(data));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [photo?.id, currentUserId, onShowToast]);
 
   const resetView = useCallback(() => {
     setScale(1);
@@ -176,6 +239,81 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
     } else {
       setScale(2);
     }
+  };
+
+  const handleToggleLike = async () => {
+    if (!currentUserId) {
+      onRequireAuth();
+      return;
+    }
+    if (likeBusy) return;
+
+    const wasLiked = liked;
+    setLikeBusy(true);
+    setLiked(!wasLiked);
+    setLikeCount((count) => Math.max(0, count + (wasLiked ? -1 : 1)));
+    try {
+      const ok = await togglePhotoLike(photo.id, photo.title, currentUserId, wasLiked);
+      if (!ok) {
+        setLiked(wasLiked);
+        setLikeCount((count) => Math.max(0, count + (wasLiked ? 1 : -1)));
+        onShowToast?.('Could not update like');
+      }
+    } finally {
+      setLikeBusy(false);
+    }
+  };
+
+  const handleToggleSave = async () => {
+    if (!currentUserId) {
+      onRequireAuth();
+      return;
+    }
+    if (saveBusy) return;
+
+    setSaveBusy(true);
+    try {
+      const result = saved
+        ? await supabase
+            .from('saved_photos')
+            .delete()
+            .eq('user_id', currentUserId)
+            .eq('photo_id', photo.id)
+        : await supabase.from('saved_photos').insert({
+            user_id: currentUserId,
+            photo_id: photo.id,
+          });
+
+      if (result.error) {
+        onShowToast?.(saved ? 'Could not remove saved photo' : 'Could not save photo');
+      } else {
+        setSaved(!saved);
+        if (!saved) {
+          await supabase.from('activity_logs').insert({
+            user_id: currentUserId,
+            actor_id: currentUserId,
+            action_type: 'save_photo',
+            target_id: photo.id,
+            description: `Saved photo "${photo.title}"`,
+            is_public: true,
+          });
+        }
+        onShowToast?.(saved ? 'Photo removed from saved photos' : 'Photo saved');
+      }
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
+  const handleCopyLink = async () => {
+    const ok = await copyTextToClipboard(getPhotoShareUrl(photo.id));
+    if (!ok) {
+      onShowToast?.('Could not copy photo link');
+      return;
+    }
+    setCopied(true);
+    onShowToast?.('Photo link copied');
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -342,6 +480,50 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleLike}
+            disabled={likeBusy}
+            aria-pressed={liked}
+            aria-label={liked ? `Unlike photo (${likeCount} likes)` : `Like photo (${likeCount} likes)`}
+            title={liked ? 'Unlike photo' : 'Like photo'}
+            className={`min-h-[36px] px-3 rounded-xl border inline-flex items-center gap-2 text-xs font-medium transition-colors disabled:opacity-50 ${
+              liked
+                ? 'border-white bg-white text-[#0A0A0A]'
+                : 'border-white/15 bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
+            <span>{likeCount}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            aria-label={copied ? 'Photo link copied' : 'Copy photo link'}
+            title={copied ? 'Copied' : 'Copy link'}
+            className="min-h-[36px] px-3 rounded-xl border border-white/15 bg-white/10 hover:bg-white/20 text-white inline-flex items-center gap-2 text-xs font-medium transition-colors"
+          >
+            {copied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+            <span>{copied ? 'Copied' : 'Copy link'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleSave}
+            disabled={saveBusy}
+            aria-label={saved ? 'Remove photo from saved photos' : 'Save photo'}
+            aria-pressed={saved}
+            title={saved ? 'Saved' : 'Save photo'}
+            className={`min-h-[36px] px-3 rounded-xl border inline-flex items-center gap-2 text-xs font-medium transition-colors disabled:opacity-50 ${
+              saved
+                ? 'border-white bg-white text-[#0A0A0A]'
+                : 'border-white/15 bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+            <span>{saved ? 'Saved' : 'Save'}</span>
           </button>
         </div>
       </div>

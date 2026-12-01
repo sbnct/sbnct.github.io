@@ -436,8 +436,18 @@ function AppContent() {
         <CinemaModal
           items={cinemaState?.items || []}
           initialIndex={cinemaState?.index || 0}
+          currentUserId={session?.user?.id || null}
+          onRequireAuth={() => openAuth('signin')}
+          onShowToast={showToast}
           onClose={() => setCinemaState(null)}
         />
+        {authModalOpen && (
+          <AuthView
+            initialMode={authInitialMode}
+            onSuccess={handleAuthSuccess}
+            onClose={() => setAuthModalOpen(false)}
+          />
+        )}
         <OfflineIndicator />
       </>
     );
@@ -684,6 +694,9 @@ function AppContent() {
       <CinemaModal
         items={cinemaState?.items || []}
         initialIndex={cinemaState?.index || 0}
+        currentUserId={session?.user?.id || null}
+        onRequireAuth={() => openAuth('signin')}
+        onShowToast={showToast}
         onClose={() => setCinemaState(null)}
       />
 
