@@ -20,8 +20,8 @@ export const OnlineStatusAvatar: React.FC<OnlineStatusAvatarProps> = ({
   const onlineUserIds = useContext(OnlineStatusContext);
   const position =
     indicatorPosition === 'top-right'
-      ? '-top-0.5 -right-0.5'
-      : '-bottom-0.5 -right-0.5';
+      ? 'top-[5%] right-[5%]'
+      : 'bottom-[5%] right-[5%]';
   const size =
     indicatorSize === 'tiny'
       ? 'h-1.5 w-1.5 border'
