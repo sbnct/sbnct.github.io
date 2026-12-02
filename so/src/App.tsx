@@ -74,6 +74,8 @@ interface CinemaState {
 
 const DEFAULT_TAB_STORAGE_PREFIX = 'startorigin:default-tab:';
 const DEFAULT_TAB_VALUES: NavTab[] = ['add', 'feed', 'search', 'gallery', 'profile'];
+const THEME_STORAGE_PREFIX = 'startorigin:theme:';
+type ThemeMode = 'light' | 'dark';
 
 function isDefaultTab(value: string | null): value is NavTab {
   return DEFAULT_TAB_VALUES.some((tab) => tab === value);
@@ -155,6 +157,7 @@ function AppContent() {
   const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null);
   const [routeStack, setRouteStack] = useState<RouteEntry[]>(getInitialRouteStack);
   const [defaultTab, setDefaultTab] = useState<NavTab>('add');
+  const [theme, setTheme] = useState<ThemeMode>('light');
   const [cinemaState, setCinemaState] = useState<CinemaState | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
@@ -297,6 +300,28 @@ function AppContent() {
     }
   }, [authReady, session?.user?.id, showToast]);
 
+  useEffect(() => {
+    if (!authReady) return;
+    const userId = session?.user?.id;
+    if (!userId) {
+      setTheme('light');
+      return;
+    }
+
+    try {
+      const savedTheme = window.localStorage.getItem(
+        `${THEME_STORAGE_PREFIX}${userId}`
+      );
+      setTheme(savedTheme === 'dark' ? 'dark' : 'light');
+    } catch {
+      showToast('Could not load your interface setting.');
+    }
+  }, [authReady, session?.user?.id, showToast]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark-theme', theme === 'dark');
+  }, [theme]);
+
   const refreshUnreadCount = useCallback(async (uid?: string | null) => {
     if (!uid) {
       setUnreadNotificationsCount(0);
@@ -407,6 +432,18 @@ function AppContent() {
       showToast('Default tab updated.');
     } catch {
       showToast('Could not save your default tab setting.');
+    }
+  };
+
+  const handleThemeChange = (nextTheme: ThemeMode) => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    try {
+      window.localStorage.setItem(`${THEME_STORAGE_PREFIX}${userId}`, nextTheme);
+      setTheme(nextTheme);
+      showToast(`Interface set to ${nextTheme} mode.`);
+    } catch {
+      showToast('Could not save your interface setting.');
     }
   };
 
@@ -604,6 +641,8 @@ function AppContent() {
           onOpenProfile={handleOpenProfile}
           defaultTab={defaultTab}
           onDefaultTabChange={handleDefaultTabChange}
+          theme={theme}
+          onThemeChange={handleThemeChange}
           onNavigateTab={handleSelectTab}
           onProfileUpdated={() => {
             loadCurrentProfile(session);
@@ -693,6 +732,8 @@ function AppContent() {
             onOpenProfile={handleOpenProfile}
             defaultTab={defaultTab}
             onDefaultTabChange={handleDefaultTabChange}
+            theme={theme}
+            onThemeChange={handleThemeChange}
             onNavigateTab={handleSelectTab}
             onProfileUpdated={() => {
               loadCurrentProfile(session);

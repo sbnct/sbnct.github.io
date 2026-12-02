@@ -13,6 +13,7 @@ import {
   Pencil,
   Search,
   Settings,
+  SunMoon,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -108,6 +109,8 @@ interface ProfileViewProps {
   onOpenProfile?: (userId: string) => void;
   defaultTab: NavTab;
   onDefaultTabChange: (tab: NavTab) => void;
+  theme: 'light' | 'dark';
+  onThemeChange: (theme: 'light' | 'dark') => void;
   onNavigateTab: (tab: NavTab) => void;
   onProfileUpdated: () => void;
   onRequireAuth: () => void;
@@ -128,6 +131,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenProfile,
   defaultTab,
   onDefaultTabChange,
+  theme,
+  onThemeChange,
   onNavigateTab,
   onProfileUpdated,
   onRequireAuth,
@@ -167,6 +172,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [privacySettingsOpen, setPrivacySettingsOpen] = useState(false);
   const [defaultTabSettingsOpen, setDefaultTabSettingsOpen] = useState(false);
+  const [interfaceSettingsOpen, setInterfaceSettingsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [profilePrivacyDraft, setProfilePrivacyDraft] =
     useState<ProfilePrivacy>('public');
@@ -203,7 +209,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
-  const [editBio, setEditBio] = useState('');
   const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null);
   const [editAvatarPreview, setEditAvatarPreview] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
@@ -445,6 +450,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       !settingsOpen &&
       !privacySettingsOpen &&
       !defaultTabSettingsOpen &&
+      !interfaceSettingsOpen &&
       !moreOpen
     ) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -452,6 +458,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         if (moreOpen) setMoreOpen(false);
         else if (editOpen) setEditOpen(false);
         else if (privacySettingsOpen) setPrivacySettingsOpen(false);
+        else if (interfaceSettingsOpen) setInterfaceSettingsOpen(false);
         else if (defaultTabSettingsOpen) setDefaultTabSettingsOpen(false);
         else if (subscribersModalOpen) setSubscribersModalOpen(false);
         else setSettingsOpen(false);
@@ -465,6 +472,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     settingsOpen,
     privacySettingsOpen,
     defaultTabSettingsOpen,
+    interfaceSettingsOpen,
     moreOpen,
   ]);
 
@@ -799,7 +807,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!profile) return;
     setEditName(profile.name);
     setEditUsername(profile.username);
-    setEditBio(profile.bio || '');
     setEditAvatarPreview(profile.avatar_url || '');
     setEditAvatarFile(null);
     setEditError(null);
@@ -869,8 +876,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
     const nextName = editName.trim();
     const nextUsername = editUsername.trim();
-    const nextBio = editBio.trim();
-
     if (!nextName || !nextUsername) {
       setEditError('Name and username are required.');
       return;
@@ -922,7 +927,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         .update({
           name: nextName,
           username: nextUsername,
-          bio: nextBio,
           avatar_url: nextAvatarUrl,
         })
         .eq('id', currentUserId);
@@ -1011,7 +1015,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <Pencil className="w-4 h-4 text-[#525252]" />
                 <span>
                   <span className="block text-sm font-medium text-[#0A0A0A]">Edit profile</span>
-                  <span className="block mt-0.5 text-xs text-[#737373]">Update your name, username, bio, and avatar.</span>
+                  <span className="block mt-0.5 text-xs text-[#737373]">Update your name, username, and avatar.</span>
                 </span>
               </span>
               <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
@@ -1055,6 +1059,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             <button
               type="button"
+              onClick={() => setInterfaceSettingsOpen(true)}
+              className="w-full min-h-[64px] px-4 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#FAFAFA] text-left inline-flex items-center justify-between gap-4 transition-colors"
+            >
+              <span className="flex items-center gap-3">
+                <SunMoon className="w-4 h-4 text-[#525252]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#0A0A0A]">Interface</span>
+                  <span className="block mt-0.5 text-xs text-[#737373]">
+                    {theme === 'dark' ? 'Dark mode' : 'Light mode'}
+                  </span>
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setMoreOpen(true)}
               className="w-full min-h-[64px] px-4 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#FAFAFA] text-left inline-flex items-center justify-between gap-4 transition-colors"
             >
@@ -1067,15 +1088,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {onSignOut && (
-            <button
-              type="button"
-              onClick={onSignOut}
-              aria-label="Sign out"
-              title="Sign out"
-              className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] inline-flex items-center justify-center transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className="min-h-[44px] px-5 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] text-[#525252] inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="text-sm font-medium">Log out</span>
+              </button>
+            </div>
           )}
         </section>
       ) : (
@@ -1812,6 +1836,58 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ModalPortal>
       )}
 
+      {interfaceSettingsOpen && isOwnProfile && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Interface settings"
+            onClick={() => setInterfaceSettingsOpen(false)}
+          >
+            <div
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-md bg-white text-[#0A0A0A] border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-4 shadow-2xl animate-modal-pop"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold">Interface</h2>
+                  <p className="mt-1 text-xs text-[#737373]">
+                    Choose the light or dark appearance.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInterfaceSettingsOpen(false)}
+                  aria-label="Close interface settings"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full hover:bg-[#F5F5F7]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-2">
+                {(['light', 'dark'] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={theme === option}
+                    onClick={() => onThemeChange(option)}
+                    className={`w-full min-h-[44px] px-4 rounded-xl border text-left text-sm inline-flex items-center justify-between transition-colors ${
+                      theme === option
+                        ? 'border-[#0A0A0A] bg-[#F5F5F7] font-medium'
+                        : 'border-black/[0.08] hover:bg-[#FAFAFA]'
+                    }`}
+                  >
+                    <span>{option === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+                    {theme === option && <Check className="w-4 h-4" strokeWidth={2} />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
       {moreOpen && isOwnProfile && (
         <ModalPortal>
           <div
@@ -1927,19 +2003,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   value={editUsername}
                   onChange={(e) => setEditUsername(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0A0A0A] outline-none text-base md:text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#0A0A0A] mb-1.5">
-                  Bio
-                </label>
-                <textarea
-                  rows={3}
-                  value={editBio}
-                  onChange={(e) => setEditBio(e.target.value)}
-                  placeholder="Tell others about your photography..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0A0A0A] outline-none text-base md:text-sm resize-none"
                 />
               </div>
 

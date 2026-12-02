@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   CheckCircle2,
   FolderPlus,
   Gamepad2,
   ImagePlus,
-  Info,
   Layers,
   Link2,
   Trash2,
@@ -521,7 +521,7 @@ export const AddView: React.FC<AddViewProps> = ({
           title="Rules"
           className="absolute top-4 right-4 sm:top-6 sm:right-6 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#0A0A0A] transition-colors"
         >
-          <Info className="w-4 h-4" strokeWidth={1.75} />
+          <BookOpen className="w-4 h-4" strokeWidth={1.75} />
         </button>
 
         <div className="w-full max-w-xl text-center mb-10">
@@ -604,7 +604,7 @@ export const AddView: React.FC<AddViewProps> = ({
             title="Rules"
             className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#0A0A0A] transition-colors"
           >
-            <Info className="w-4 h-4" strokeWidth={1.75} />
+            <BookOpen className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 

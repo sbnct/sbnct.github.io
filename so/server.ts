@@ -109,6 +109,11 @@ function requireAdmin(req: Request, res: Response, next: NextFunction): void {
 
 async function startServer() {
   const app = express();
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+    next();
+  });
   app.use(express.json());
 
   app.post('/api/admin/login', (req: Request, res: Response) => {

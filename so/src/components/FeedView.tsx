@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
   Bookmark,
+  BookOpen,
   Check,
   Compass,
   Globe,
-  Info,
   Link2,
   LockKeyhole,
   RefreshCw,
@@ -394,7 +394,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             title="Rules"
             className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#0A0A0A] transition-colors"
           >
-            <Info className="w-4 h-4" strokeWidth={1.75} />
+            <BookOpen className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
       </div>

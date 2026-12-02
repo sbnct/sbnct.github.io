@@ -24,6 +24,76 @@
   }
 }
 
+html.dark-theme {
+  color-scheme: dark;
+  background-color: #0a0a0a;
+  color: #f5f5f5;
+}
+
+html.dark-theme body,
+html.dark-theme #root {
+  background-color: #0a0a0a;
+  color: #f5f5f5;
+}
+
+html.dark-theme [class~="bg-white"],
+html.dark-theme [class~="bg-white/95"] {
+  background-color: #0a0a0a !important;
+}
+
+html.dark-theme [class~="bg-[#FAFAFA]"],
+html.dark-theme [class~="bg-[#F9FAFB]"],
+html.dark-theme [class~="bg-[#F5F5F7]"],
+html.dark-theme [class~="bg-[#F5F5F5]"],
+html.dark-theme [class~="bg-[#F1F5F9]"],
+html.dark-theme [class~="bg-gray-50"],
+html.dark-theme [class~="bg-neutral-50"] {
+  background-color: #171717 !important;
+}
+
+html.dark-theme [class~="bg-[#0A0A0A]"],
+html.dark-theme [class~="bg-black"] {
+  background-color: #262626 !important;
+}
+
+html.dark-theme [class~="bg-[#0A0A0A]"][class~="text-white"] {
+  color: #ffffff !important;
+}
+
+html.dark-theme [class~="text-[#0A0A0A]"],
+html.dark-theme [class~="text-[#0a0a0a]"],
+html.dark-theme [class~="text-black"] {
+  color: #f5f5f5 !important;
+}
+
+html.dark-theme [class~="text-[#404040]"],
+html.dark-theme [class~="text-[#525252]"],
+html.dark-theme [class~="text-[#737373]"],
+html.dark-theme [class~="text-gray-500"],
+html.dark-theme [class~="text-gray-600"] {
+  color: #b3b3b3 !important;
+}
+
+html.dark-theme [class*="border-black/"],
+html.dark-theme [class*="divide-black/"] {
+  border-color: rgb(255 255 255 / 12%) !important;
+}
+
+html.dark-theme [class~="border-[#0A0A0A]"] {
+  border-color: rgb(255 255 255 / 24%) !important;
+}
+
+html.dark-theme [class~="focus:bg-white"]:focus,
+html.dark-theme [class~="hover:bg-white"]:hover {
+  background-color: #1c1c1c !important;
+}
+
+html.dark-theme input,
+html.dark-theme textarea,
+html.dark-theme select {
+  color: #f5f5f5;
+}
+
 @supports (-webkit-touch-callout: none) {
   input,
   textarea,

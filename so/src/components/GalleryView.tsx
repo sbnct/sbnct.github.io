@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Calendar,
   Check,
   Folder,
   FolderInput,
   Globe,
-  Info,
   Link2,
   Lock,
   MoreHorizontal,
@@ -759,7 +759,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               title="Rules"
               className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#0A0A0A] transition-colors"
             >
-              <Info className="w-4 h-4" strokeWidth={1.75} />
+              <BookOpen className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         )}
