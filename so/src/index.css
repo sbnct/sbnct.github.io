@@ -41,6 +41,10 @@ html.dark-theme [class~="bg-white/95"] {
   background-color: #0a0a0a !important;
 }
 
+html.dark-theme [class~="bg-white/90"] {
+  background-color: rgb(38 38 38 / 90%) !important;
+}
+
 html.dark-theme [class~="bg-[#FAFAFA]"],
 html.dark-theme [class~="bg-[#F9FAFB]"],
 html.dark-theme [class~="bg-[#F5F5F7]"],
