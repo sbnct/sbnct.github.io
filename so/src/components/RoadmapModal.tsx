@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { ModalPortal } from './ModalPortal';
 
-export const APP_VERSION = 'v1.06';
+export const APP_VERSION = 'v1.05';
 
 interface RoadmapRelease {
   version: string;
@@ -13,17 +13,13 @@ interface RoadmapRelease {
 
 const RELEASES: RoadmapRelease[] = [
   {
-    version: 'v1.06',
-    date: '2 Dec 2026',
-    latest: true,
-    items: ['Added online status', 'Minor improvements'],
-  },
-  {
     version: 'v1.05',
     date: '2 Dec 2026',
+    latest: true,
     items: [
       'Settings added (profile privacy and default tab)',
       'Dark mode',
+      'Added online status',
       'Fixed restricted possibilities',
       'Minor improvements',
     ],
