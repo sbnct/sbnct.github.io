@@ -575,7 +575,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                           onClick={() => onOpenProfile(author.id)}
                           className="flex items-center gap-2 hover:text-[#0A0A0A] transition-colors min-w-0"
                         >
-                          <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+                          <OnlineStatusAvatar userId={author.id} indicatorSize="tiny">
                             {author.avatar_url ? (
                               <img
                                 src={author.avatar_url}

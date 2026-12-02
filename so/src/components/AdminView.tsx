@@ -389,7 +389,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#737373]">
                         {author ? (
                           <span className="inline-flex items-center gap-1 text-[#0A0A0A] font-medium">
-                            <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+                            <OnlineStatusAvatar userId={author.id} indicatorSize="tiny">
                               {author.avatar_url ? (
                                 <img
                                   src={author.avatar_url}

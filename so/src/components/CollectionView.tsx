@@ -373,7 +373,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               onClick={() => onOpenProfile(author.id)}
               className="inline-flex items-center gap-2 group"
             >
-              <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+              <OnlineStatusAvatar userId={author.id} indicatorSize="tiny">
                 {author.avatar_url ? (
                   <img
                     src={author.avatar_url}

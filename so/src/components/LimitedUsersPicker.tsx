@@ -147,7 +147,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
                 key={uid}
                 className="inline-flex items-center gap-1.5 pl-1.5 pr-1 py-1 rounded-xl bg-white border border-black/[0.1] text-xs text-[#0A0A0A]"
               >
-                <OnlineStatusAvatar userId={uid} indicatorSize="small">
+                <OnlineStatusAvatar userId={uid} indicatorSize="tiny">
                   {u?.avatar_url ? (
                     <img
                       src={u.avatar_url}
@@ -228,7 +228,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
                   className="w-full px-3 py-2 flex items-center justify-between gap-2.5 hover:bg-[#F5F5F7] text-left transition-colors"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <OnlineStatusAvatar userId={u.id} indicatorSize="small">
+                    <OnlineStatusAvatar userId={u.id} indicatorSize="tiny">
                       {u.avatar_url ? (
                         <img
                           src={u.avatar_url}

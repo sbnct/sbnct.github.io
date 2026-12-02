@@ -324,6 +324,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                 userId={actor?.id || ''}
                 className="shrink-0"
                 indicatorPosition="top-right"
+                indicatorSize="small"
               >
                 {actor?.avatar_url ? (
                   <img

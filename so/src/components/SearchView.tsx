@@ -308,7 +308,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     onClick={() => onOpenProfile(lastJoinedUser.id)}
                     className="flex items-center gap-3 p-4 rounded-2xl border border-black/[0.08] bg-[#FAFAFA] hover:bg-[#F5F5F7] transition-colors text-left"
                   >
-                    <OnlineStatusAvatar userId={lastJoinedUser.id}>
+                    <OnlineStatusAvatar userId={lastJoinedUser.id} indicatorSize="small">
                       {lastJoinedUser.avatar_url ? (
                         <img
                           src={lastJoinedUser.avatar_url}
@@ -368,7 +368,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                       onClick={() => onOpenProfile(u.id)}
                       className="flex items-center gap-3 p-4 rounded-2xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] transition-colors text-left shadow-xs"
                     >
-                      <OnlineStatusAvatar userId={u.id}>
+                      <OnlineStatusAvatar userId={u.id} indicatorSize="small">
                         {u.avatar_url ? (
                           <img
                             src={u.avatar_url}
@@ -442,7 +442,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     onClick={() => onOpenProfile(u.id)}
                     className="flex items-center gap-3 p-3.5 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#F5F5F7] transition-colors text-left"
                   >
-                    <OnlineStatusAvatar userId={u.id}>
+                    <OnlineStatusAvatar userId={u.id} indicatorSize="small">
                       {u.avatar_url ? (
                         <img
                           src={u.avatar_url}

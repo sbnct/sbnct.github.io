@@ -465,7 +465,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
               onClick={() => onOpenProfile(author.id)}
               className="inline-flex items-center gap-2.5 pt-1 group"
             >
-              <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+              <OnlineStatusAvatar userId={author.id} indicatorSize="tiny">
                 {author.avatar_url ? (
                   <img
                     src={author.avatar_url}

@@ -7,7 +7,7 @@ interface OnlineStatusAvatarProps {
   children: React.ReactNode;
   className?: string;
   indicatorPosition?: 'bottom-right' | 'top-right';
-  indicatorSize?: 'small' | 'regular';
+  indicatorSize?: 'tiny' | 'small' | 'regular';
 }
 
 export const OnlineStatusAvatar: React.FC<OnlineStatusAvatarProps> = ({
@@ -22,7 +22,12 @@ export const OnlineStatusAvatar: React.FC<OnlineStatusAvatarProps> = ({
     indicatorPosition === 'top-right'
       ? '-top-0.5 -right-0.5'
       : '-bottom-0.5 -right-0.5';
-  const size = indicatorSize === 'small' ? 'h-2 w-2 border' : 'h-3 w-3 border-2';
+  const size =
+    indicatorSize === 'tiny'
+      ? 'h-1.5 w-1.5 border'
+      : indicatorSize === 'small'
+        ? 'h-2.5 w-2.5 border-2'
+        : 'h-4 w-4 border-2';
 
   return (
     <span className={`relative inline-flex shrink-0 ${className}`}>
