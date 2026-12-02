@@ -96,6 +96,7 @@ import {
   AchievementDetailModal,
 } from './AchievementBadge';
 import { LandingView } from './LandingView';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 
 interface ProfileViewProps {
   targetUserId: string | null;
@@ -1121,18 +1122,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Profile Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-8 border-b border-black/[0.08]">
         <div className="flex items-start gap-5">
-          {profile.avatar_url ? (
-            <img
-              src={profile.avatar_url}
-              alt={profile.name}
-              referrerPolicy="no-referrer"
-              className="w-20 h-20 rounded-full object-cover border border-black/[0.08] shrink-0"
-            />
-          ) : (
-            <div className="w-20 h-20 rounded-full bg-[#0A0A0A] text-white text-xl font-medium flex items-center justify-center shrink-0">
-              {getInitials(profile.name)}
-            </div>
-          )}
+          <OnlineStatusAvatar userId={profile.id}>
+            {profile.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={profile.name}
+                referrerPolicy="no-referrer"
+                className="w-20 h-20 rounded-full object-cover border border-black/[0.08] shrink-0"
+              />
+            ) : (
+              <span className="w-20 h-20 rounded-full bg-[#0A0A0A] text-white text-xl font-medium flex items-center justify-center shrink-0">
+                {getInitials(profile.name)}
+              </span>
+            )}
+          </OnlineStatusAvatar>
 
           <div className="space-y-2 min-w-0">
             <div>
@@ -2120,18 +2123,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             }}
                             className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
                           >
-                            {subUser.avatar_url ? (
-                              <img
-                                src={subUser.avatar_url}
-                                alt={subUser.name}
-                                referrerPolicy="no-referrer"
-                                className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
-                              />
-                            ) : (
-                              <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                                {getInitials(subUser.name)}
-                              </span>
-                            )}
+                            <OnlineStatusAvatar userId={subUser.id} indicatorSize="small">
+                              {subUser.avatar_url ? (
+                                <img
+                                  src={subUser.avatar_url}
+                                  alt={subUser.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
+                                />
+                              ) : (
+                                <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                                  {getInitials(subUser.name)}
+                                </span>
+                              )}
+                            </OnlineStatusAvatar>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1">
                                 <p className="text-xs font-semibold text-[#0A0A0A] truncate group-hover:underline">
@@ -2235,18 +2240,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                                 }}
                                 className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
                               >
-                                {u.avatar_url ? (
-                                  <img
-                                    src={u.avatar_url}
-                                    alt={u.name}
-                                    referrerPolicy="no-referrer"
-                                    className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
-                                  />
-                                ) : (
-                                  <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                                    {getInitials(u.name)}
-                                  </span>
-                                )}
+                                <OnlineStatusAvatar userId={u.id} indicatorSize="small">
+                                  {u.avatar_url ? (
+                                    <img
+                                      src={u.avatar_url}
+                                      alt={u.name}
+                                      referrerPolicy="no-referrer"
+                                      className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
+                                    />
+                                  ) : (
+                                    <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                                      {getInitials(u.name)}
+                                    </span>
+                                  )}
+                                </OnlineStatusAvatar>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1">
                                     <p className="text-xs font-semibold text-[#0A0A0A] truncate group-hover:underline">
@@ -2308,18 +2315,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           }}
                           className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
                         >
-                          {user.avatar_url ? (
-                            <img
-                              src={user.avatar_url}
-                              alt={user.name}
-                              referrerPolicy="no-referrer"
-                              className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
-                            />
-                          ) : (
-                            <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                              {getInitials(user.name)}
-                            </span>
-                          )}
+                          <OnlineStatusAvatar userId={user.id} indicatorSize="small">
+                            {user.avatar_url ? (
+                              <img
+                                src={user.avatar_url}
+                                alt={user.name}
+                                referrerPolicy="no-referrer"
+                                className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
+                              />
+                            ) : (
+                              <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                                {getInitials(user.name)}
+                              </span>
+                            )}
+                          </OnlineStatusAvatar>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1">
                               <p className="text-xs font-semibold text-[#0A0A0A] truncate group-hover:underline">

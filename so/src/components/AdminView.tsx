@@ -14,6 +14,7 @@ import { formatDate, getInitials } from '../lib/utils';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 
 interface AdminViewProps {
   onExitAdmin: () => void;
@@ -388,18 +389,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#737373]">
                         {author ? (
                           <span className="inline-flex items-center gap-1 text-[#0A0A0A] font-medium">
-                            {author.avatar_url ? (
-                              <img
-                                src={author.avatar_url}
-                                alt={author.name}
-                                referrerPolicy="no-referrer"
-                                className="w-4 h-4 rounded-full object-cover"
-                              />
-                            ) : (
-                              <span className="w-4 h-4 rounded-full bg-[#0A0A0A] text-white text-[8px] flex items-center justify-center">
-                                {getInitials(author.name)}
-                              </span>
-                            )}
+                            <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+                              {author.avatar_url ? (
+                                <img
+                                  src={author.avatar_url}
+                                  alt={author.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-4 h-4 rounded-full object-cover"
+                                />
+                              ) : (
+                                <span className="w-4 h-4 rounded-full bg-[#0A0A0A] text-white text-[8px] flex items-center justify-center">
+                                  {getInitials(author.name)}
+                                </span>
+                              )}
+                            </OnlineStatusAvatar>
                             <span>{author.name}</span>
                             <VerifiedBadge
                               username={author.username}

@@ -15,6 +15,7 @@ import { NavTab, Profile } from '../types';
 import { getInitials } from '../lib/utils';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavigationProps {
@@ -245,18 +246,20 @@ export const Navigation: React.FC<NavigationProps> = ({
                   onClick={() => onSelectTab('profile')}
                   className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-80 transition-opacity"
                 >
-                  {currentUserProfile.avatar_url ? (
-                    <img
-                      src={currentUserProfile.avatar_url}
-                      alt={currentUserProfile.name}
-                      referrerPolicy="no-referrer"
-                      className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                      {getInitials(currentUserProfile.name)}
-                    </div>
-                  )}
+                  <OnlineStatusAvatar userId={currentUserProfile.id} indicatorSize="small">
+                    {currentUserProfile.avatar_url ? (
+                      <img
+                        src={currentUserProfile.avatar_url}
+                        alt={currentUserProfile.name}
+                        referrerPolicy="no-referrer"
+                        className="w-9 h-9 rounded-full object-cover border border-black/[0.08] shrink-0"
+                      />
+                    ) : (
+                      <span className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                        {getInitials(currentUserProfile.name)}
+                      </span>
+                    )}
+                  </OnlineStatusAvatar>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
                       <p className="text-xs font-semibold text-[#0A0A0A] truncate">

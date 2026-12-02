@@ -10,6 +10,7 @@ import {
   getPhotoShareUrl,
 } from '../lib/utils';
 import { MentionText } from './MentionText';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
@@ -464,18 +465,20 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
               onClick={() => onOpenProfile(author.id)}
               className="inline-flex items-center gap-2.5 pt-1 group"
             >
-              {author.avatar_url ? (
-                <img
-                  src={author.avatar_url}
-                  alt={author.name}
-                  referrerPolicy="no-referrer"
-                  className="w-8 h-8 rounded-full object-cover border border-black/[0.08]"
-                />
-              ) : (
-                <span className="w-8 h-8 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center">
-                  {getInitials(author.name)}
-                </span>
-              )}
+              <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+                {author.avatar_url ? (
+                  <img
+                    src={author.avatar_url}
+                    alt={author.name}
+                    referrerPolicy="no-referrer"
+                    className="w-8 h-8 rounded-full object-cover border border-black/[0.08]"
+                  />
+                ) : (
+                  <span className="w-8 h-8 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center">
+                    {getInitials(author.name)}
+                  </span>
+                )}
+              </OnlineStatusAvatar>
               <div className="text-left">
                 <div className="flex items-center gap-1">
                   <p className="text-xs font-semibold text-[#0A0A0A] group-hover:underline">

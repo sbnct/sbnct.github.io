@@ -19,6 +19,7 @@ import {
 import { formatBanPeriod, formatRelativeTime, getInitials } from '../lib/utils';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { ResilientImage } from './ResilientImage';
 import { syncAndNotifyAchievements } from '../lib/achievements';
 
@@ -319,7 +320,11 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
               {/* Actor avatar */}
-              <div className="relative shrink-0">
+              <OnlineStatusAvatar
+                userId={actor?.id || ''}
+                className="shrink-0"
+                indicatorPosition="top-right"
+              >
                 {actor?.avatar_url ? (
                   <img
                     src={actor.avatar_url}
@@ -343,7 +348,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                     <ImageIcon className="w-2.5 h-2.5 text-[#0A0A0A]" strokeWidth={2.2} />
                   )}
                 </span>
-              </div>
+              </OnlineStatusAvatar>
 
               {/* Message */}
               <div className="min-w-0 flex-1">

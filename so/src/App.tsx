@@ -16,6 +16,7 @@ import { AuthView } from './components/AuthView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { AdminView } from './components/AdminView';
 import { LandingView } from './components/LandingView';
+import { OnlineStatusContext } from './components/OnlineStatusAvatar';
 import { syncAndNotifyAchievements } from './lib/achievements';
 import { fetchUnreadNotificationsCount } from './lib/notifications';
 import { formatBanPeriod } from './lib/utils';
@@ -164,6 +165,7 @@ function AppContent() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
 
   const prevUserIdRef = useRef<string | null>(null);
   const currentRoute = routeStack[routeStack.length - 1] || { tab: 'add' };
@@ -321,6 +323,45 @@ function AppContent() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark-theme', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    if (!authReady) return;
+
+    const userId = session?.user?.id;
+    const channel = supabase.channel(
+      'startorigin:online-users',
+      userId ? { config: { presence: { key: userId } } } : undefined
+    );
+    let active = true;
+
+    channel.on('presence', { event: 'sync' }, () => {
+      if (!active) return;
+      setOnlineUserIds(new Set(Object.keys(channel.presenceState())));
+    });
+
+    channel.subscribe((status) => {
+      if (!active) return;
+      if (status === 'SUBSCRIBED' && userId) {
+        void channel
+          .track({ userId })
+          .then(({ error }) => {
+            if (error) {
+              console.error('Could not publish online presence:', error.message);
+            }
+          })
+          .catch((error: unknown) => {
+            console.error('Could not publish online presence:', error);
+          });
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.error(`Online presence channel failed: ${status}`);
+      }
+    });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [authReady, session?.user?.id]);
 
   const refreshUnreadCount = useCallback(async (uid?: string | null) => {
     if (!uid) {
@@ -518,25 +559,27 @@ function AppContent() {
 
   if (isAdminRoute) {
     return (
-      <>
-        <AdminView onExitAdmin={handleExitAdmin} onOpenCinema={openCinema} />
-        <CinemaModal
-          items={cinemaState?.items || []}
-          initialIndex={cinemaState?.index || 0}
-          currentUserId={session?.user?.id || null}
-          onRequireAuth={() => openAuth('signin')}
-          onShowToast={showToast}
-          onClose={() => setCinemaState(null)}
-        />
-        {authModalOpen && (
-          <AuthView
-            initialMode={authInitialMode}
-            onSuccess={handleAuthSuccess}
-            onClose={() => setAuthModalOpen(false)}
+      <OnlineStatusContext.Provider value={onlineUserIds}>
+        <>
+          <AdminView onExitAdmin={handleExitAdmin} onOpenCinema={openCinema} />
+          <CinemaModal
+            items={cinemaState?.items || []}
+            initialIndex={cinemaState?.index || 0}
+            currentUserId={session?.user?.id || null}
+            onRequireAuth={() => openAuth('signin')}
+            onShowToast={showToast}
+            onClose={() => setCinemaState(null)}
           />
-        )}
-        <OfflineIndicator />
-      </>
+          {authModalOpen && (
+            <AuthView
+              initialMode={authInitialMode}
+              onSuccess={handleAuthSuccess}
+              onClose={() => setAuthModalOpen(false)}
+            />
+          )}
+          <OfflineIndicator />
+        </>
+      </OnlineStatusContext.Provider>
     );
   }
 
@@ -561,32 +604,34 @@ function AppContent() {
 
   if (showLanding) {
     return (
-      <>
-        <LandingView
-          onGetStarted={() => openAuth('signup')}
-          onSignIn={() => openAuth('signin')}
-          onExploreFeed={() => {
-            setBrowseAsGuest(true);
-            handleSelectTab('feed');
-          }}
-        />
-        {authModalOpen && (
-          <AuthView
-            initialMode={authInitialMode}
-            onSuccess={handleAuthSuccess}
-            onClose={() => setAuthModalOpen(false)}
+      <OnlineStatusContext.Provider value={onlineUserIds}>
+        <>
+          <LandingView
+            onGetStarted={() => openAuth('signup')}
+            onSignIn={() => openAuth('signin')}
+            onExploreFeed={() => {
+              setBrowseAsGuest(true);
+              handleSelectTab('feed');
+            }}
           />
-        )}
-        <OfflineIndicator />
-        {toastMessage && (
-          <div
-            role="status"
-            className="fixed bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-2xl bg-[#0A0A0A] text-white text-xs font-medium shadow-xl"
-          >
-            {toastMessage}
-          </div>
-        )}
-      </>
+          {authModalOpen && (
+            <AuthView
+              initialMode={authInitialMode}
+              onSuccess={handleAuthSuccess}
+              onClose={() => setAuthModalOpen(false)}
+            />
+          )}
+          <OfflineIndicator />
+          {toastMessage && (
+            <div
+              role="status"
+              className="fixed bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-2xl bg-[#0A0A0A] text-white text-xs font-medium shadow-xl"
+            >
+              {toastMessage}
+            </div>
+          )}
+        </>
+      </OnlineStatusContext.Provider>
     );
   }
 
@@ -753,7 +798,8 @@ function AppContent() {
   }:${currentRoute.profileUserId || ''}`;
 
   return (
-    <div className="min-h-screen bg-white text-[#0A0A0A] flex flex-col md:flex-row">
+    <OnlineStatusContext.Provider value={onlineUserIds}>
+      <div className="min-h-screen bg-white text-[#0A0A0A] flex flex-col md:flex-row">
       <Navigation
         activeTab={currentRoute.tab}
         onSelectTab={handleSelectTab}
@@ -815,7 +861,8 @@ function AppContent() {
           {toastMessage}
         </div>
       )}
-    </div>
+      </div>
+    </OnlineStatusContext.Provider>
   );
 }
 

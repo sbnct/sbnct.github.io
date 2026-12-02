@@ -31,6 +31,7 @@ import { LikeButton } from './LikeButton';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { AddPhotoModal } from './AddPhotoModal';
 import { syncAndNotifyAchievements } from '../lib/achievements';
 
@@ -372,18 +373,20 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               onClick={() => onOpenProfile(author.id)}
               className="inline-flex items-center gap-2 group"
             >
-              {author.avatar_url ? (
-                <img
-                  src={author.avatar_url}
-                  alt={author.name}
-                  referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded-full object-cover border border-black/[0.08]"
-                />
-              ) : (
-                <span className="w-6 h-6 rounded-full bg-[#0A0A0A] text-white text-[10px] font-medium flex items-center justify-center">
-                  {getInitials(author.name)}
-                </span>
-              )}
+              <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+                {author.avatar_url ? (
+                  <img
+                    src={author.avatar_url}
+                    alt={author.name}
+                    referrerPolicy="no-referrer"
+                    className="w-6 h-6 rounded-full object-cover border border-black/[0.08]"
+                  />
+                ) : (
+                  <span className="w-6 h-6 rounded-full bg-[#0A0A0A] text-white text-[10px] font-medium flex items-center justify-center">
+                    {getInitials(author.name)}
+                  </span>
+                )}
+              </OnlineStatusAvatar>
               <span className="text-xs font-medium text-[#0A0A0A] group-hover:underline">
                 {author.name}
               </span>

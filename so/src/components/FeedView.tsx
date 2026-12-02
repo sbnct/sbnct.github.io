@@ -32,6 +32,7 @@ import { RulesModal } from './RulesModal';
 import { SlidingTabs } from './SlidingTabs';
 import { NotificationsPanel } from './NotificationsPanel';
 import { ModalPortal } from './ModalPortal';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 
 interface FeedViewProps {
   currentUserId: string | null;
@@ -574,18 +575,20 @@ export const FeedView: React.FC<FeedViewProps> = ({
                           onClick={() => onOpenProfile(author.id)}
                           className="flex items-center gap-2 hover:text-[#0A0A0A] transition-colors min-w-0"
                         >
-                          {author.avatar_url ? (
-                            <img
-                              src={author.avatar_url}
-                              alt={author.name}
-                              referrerPolicy="no-referrer"
-                              className="w-5 h-5 rounded-full object-cover border border-black/[0.08] shrink-0"
-                            />
-                          ) : (
-                            <span className="w-5 h-5 rounded-full bg-[#0A0A0A] text-white text-[9px] font-medium flex items-center justify-center shrink-0">
-                              {getInitials(author.name)}
-                            </span>
-                          )}
+                          <OnlineStatusAvatar userId={author.id} indicatorSize="small">
+                            {author.avatar_url ? (
+                              <img
+                                src={author.avatar_url}
+                                alt={author.name}
+                                referrerPolicy="no-referrer"
+                                className="w-5 h-5 rounded-full object-cover border border-black/[0.08] shrink-0"
+                              />
+                            ) : (
+                              <span className="w-5 h-5 rounded-full bg-[#0A0A0A] text-white text-[9px] font-medium flex items-center justify-center shrink-0">
+                                {getInitials(author.name)}
+                              </span>
+                            )}
+                          </OnlineStatusAvatar>
                           <span className="font-medium text-[#0A0A0A] truncate">
                             {author.name}
                           </span>

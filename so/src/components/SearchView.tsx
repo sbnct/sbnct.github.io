@@ -6,6 +6,7 @@ import { formatDate, getInitials } from '../lib/utils';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { isBotUsername, UserStatusBadges } from './UserStatusBadges';
+import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { LikeButton } from './LikeButton';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { SlidingTabs } from './SlidingTabs';
@@ -307,18 +308,20 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     onClick={() => onOpenProfile(lastJoinedUser.id)}
                     className="flex items-center gap-3 p-4 rounded-2xl border border-black/[0.08] bg-[#FAFAFA] hover:bg-[#F5F5F7] transition-colors text-left"
                   >
-                    {lastJoinedUser.avatar_url ? (
-                      <img
-                        src={lastJoinedUser.avatar_url}
-                        alt={lastJoinedUser.name}
-                        referrerPolicy="no-referrer"
-                        className="w-11 h-11 rounded-full object-cover border border-black/[0.08] shrink-0"
-                      />
-                    ) : (
-                      <div className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                        {getInitials(lastJoinedUser.name)}
-                      </div>
-                    )}
+                    <OnlineStatusAvatar userId={lastJoinedUser.id}>
+                      {lastJoinedUser.avatar_url ? (
+                        <img
+                          src={lastJoinedUser.avatar_url}
+                          alt={lastJoinedUser.name}
+                          referrerPolicy="no-referrer"
+                          className="w-11 h-11 rounded-full object-cover border border-black/[0.08] shrink-0"
+                        />
+                      ) : (
+                        <span className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                          {getInitials(lastJoinedUser.name)}
+                        </span>
+                      )}
+                    </OnlineStatusAvatar>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
                         <p className="text-sm font-medium text-[#0A0A0A] truncate">
@@ -365,18 +368,20 @@ export const SearchView: React.FC<SearchViewProps> = ({
                       onClick={() => onOpenProfile(u.id)}
                       className="flex items-center gap-3 p-4 rounded-2xl border border-black/[0.12] bg-white hover:bg-[#F5F5F7] transition-colors text-left shadow-xs"
                     >
-                      {u.avatar_url ? (
-                        <img
-                          src={u.avatar_url}
-                          alt={u.name}
-                          referrerPolicy="no-referrer"
-                          className="w-11 h-11 rounded-full object-cover border border-black/[0.08] shrink-0"
-                        />
-                      ) : (
-                        <div className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                          {getInitials(u.name)}
-                        </div>
-                      )}
+                      <OnlineStatusAvatar userId={u.id}>
+                        {u.avatar_url ? (
+                          <img
+                            src={u.avatar_url}
+                            alt={u.name}
+                            referrerPolicy="no-referrer"
+                            className="w-11 h-11 rounded-full object-cover border border-black/[0.08] shrink-0"
+                          />
+                        ) : (
+                          <span className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                            {getInitials(u.name)}
+                          </span>
+                        )}
+                      </OnlineStatusAvatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
                           <p className="text-sm font-semibold text-[#0A0A0A] truncate">
@@ -437,18 +442,20 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     onClick={() => onOpenProfile(u.id)}
                     className="flex items-center gap-3 p-3.5 rounded-2xl border border-black/[0.08] bg-white hover:bg-[#F5F5F7] transition-colors text-left"
                   >
-                    {u.avatar_url ? (
-                      <img
-                        src={u.avatar_url}
-                        alt={u.name}
-                        referrerPolicy="no-referrer"
-                        className="w-11 h-11 rounded-full object-cover border border-black/[0.08] shrink-0"
-                      />
-                    ) : (
-                      <div className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
-                        {getInitials(u.name)}
-                      </div>
-                    )}
+                    <OnlineStatusAvatar userId={u.id}>
+                      {u.avatar_url ? (
+                        <img
+                          src={u.avatar_url}
+                          alt={u.name}
+                          referrerPolicy="no-referrer"
+                          className="w-11 h-11 rounded-full object-cover border border-black/[0.08] shrink-0"
+                        />
+                      ) : (
+                        <span className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white text-xs font-medium flex items-center justify-center shrink-0">
+                          {getInitials(u.name)}
+                        </span>
+                      )}
+                    </OnlineStatusAvatar>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
                         <p className="text-sm font-medium text-[#0A0A0A] truncate">{u.name}</p>
