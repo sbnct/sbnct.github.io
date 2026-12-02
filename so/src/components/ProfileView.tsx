@@ -209,6 +209,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
+  const [editBio, setEditBio] = useState('');
   const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null);
   const [editAvatarPreview, setEditAvatarPreview] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
@@ -807,6 +808,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!profile) return;
     setEditName(profile.name);
     setEditUsername(profile.username);
+    setEditBio(profile.bio || '');
     setEditAvatarPreview(profile.avatar_url || '');
     setEditAvatarFile(null);
     setEditError(null);
@@ -876,6 +878,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
     const nextName = editName.trim();
     const nextUsername = editUsername.trim();
+    const nextBio = editBio.trim();
     if (!nextName || !nextUsername) {
       setEditError('Name and username are required.');
       return;
@@ -927,6 +930,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         .update({
           name: nextName,
           username: nextUsername,
+          bio: nextBio,
           avatar_url: nextAvatarUrl,
         })
         .eq('id', currentUserId);
@@ -1015,7 +1019,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <Pencil className="w-4 h-4 text-[#525252]" />
                 <span>
                   <span className="block text-sm font-medium text-[#0A0A0A]">Edit profile</span>
-                  <span className="block mt-0.5 text-xs text-[#737373]">Update your name, username, and avatar.</span>
                 </span>
               </span>
               <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
@@ -2003,6 +2006,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   value={editUsername}
                   onChange={(e) => setEditUsername(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0A0A0A] outline-none text-base md:text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#0A0A0A] mb-1.5">
+                  Bio
+                </label>
+                <textarea
+                  rows={3}
+                  value={editBio}
+                  onChange={(e) => setEditBio(e.target.value)}
+                  placeholder="Tell others about your photography..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0A0A0A] outline-none text-base md:text-sm resize-none"
                 />
               </div>
 
