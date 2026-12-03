@@ -41,7 +41,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 4rem 1.5rem;
+      padding: 4rem 1.5rem 6rem;
       max-width: 800px;
       margin: 0 auto;
       position: relative;
@@ -96,6 +96,7 @@
     .scroll-btn.visible { opacity: 1; pointer-events: auto; }
     .scroll-btn:hover { background: var(--text); color: var(--bg); }
     .scroll-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; animation: bounce 2s infinite; }
+    .section-scroll-btn { position: absolute; bottom: 1.5rem; left: 50%; transform: translateX(-50%); }
     @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(4px); } 60% { transform: translateY(2px); } }
 
     /* ================= ОБЩИЕ ЭЛЕМЕНТЫ ================= */
@@ -109,8 +110,10 @@
     .skip-btn:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
     .skip-btn.hidden { opacity: 0; pointer-events: none; }
 
-    .about-text { font-size: 1rem; line-height: 1.7; color: var(--text-muted); }
+    .about-text { font-size: 1rem; line-height: 1.7; color: var(--text-muted); opacity: 0; transform: translateY(12px); }
+    .about-text.revealed { animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .about-text strong { color: var(--text); font-weight: 600; }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 
     /* ================= INFO ================= */
     .info-category { margin-bottom: 2rem; }
@@ -182,7 +185,6 @@
     .modal-btn:hover { opacity: 0.8; }
 
     /* ================= SOCIALS ================= */
-    .socials-title { font-family: var(--font-caveat); font-size: 3rem; text-align: center; margin-bottom: 1.5rem; }
     .social-btn {
       display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.2rem;
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
@@ -202,7 +204,6 @@
     .social-btn .right-arrow { color: var(--text-muted); }
     .social-btn:hover .right-arrow { color: var(--text); }
 
-    .disclaimer { text-align: center; font-size: 0.75rem; color: #888; margin-top: 2rem; padding: 0 1rem; }
   </style>
 </head>
 <body>
@@ -223,7 +224,7 @@
       <div class="hero-text">
         <span class="sora" id="type-sora"></span><span class="caveat" id="type-caveat"></span>
       </div>
-      <button class="scroll-btn" id="heroScrollBtn">
+      <button class="scroll-btn section-scroll-btn" id="heroScrollBtn" type="button" data-next-section="1" aria-label="Scroll to About" aria-hidden="true" tabindex="-1">
         <svg viewBox="0 0 24 24"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
       </button>
     </section>
@@ -231,9 +232,11 @@
     <section id="about">
       <div class="section-header">
         <div class="section-title">About</div>
-        <button class="skip-btn" id="skipAbout">Skip</button>
       </div>
       <div class="about-text" id="about-text"></div>
+      <button class="scroll-btn section-scroll-btn" type="button" data-next-section="2" aria-label="Scroll to Info" aria-hidden="true" tabindex="-1">
+        <svg viewBox="0 0 24 24"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+      </button>
     </section>
 
     <section id="info">
@@ -270,14 +273,9 @@
           <div class="hobby-pill">osu! <div class="underline"></div></div>
         </div>
       </div>
-      <div class="info-category">
-        <div class="info-title">Music</div>
-        <div class="pill-container">
-          <div class="hobby-pill">(indie) rock <div class="underline"></div></div>
-          <div class="hobby-pill">rap <div class="underline"></div></div>
-          <div class="hobby-pill">electronics <div class="underline"></div></div>
-        </div>
-      </div>
+      <button class="scroll-btn section-scroll-btn" type="button" data-next-section="3" aria-label="Scroll to Projects" aria-hidden="true" tabindex="-1">
+        <svg viewBox="0 0 24 24"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+      </button>
     </section>
 
     <section id="projects">
@@ -298,6 +296,9 @@
           <a href="https://dangerousantfarm.vercel.app/" target="_blank" class="project-card"><span>Dangerous Ant Farm</span><span class="arrow">↗</span></a>
         </div>
       </div>
+      <button class="scroll-btn section-scroll-btn" type="button" data-next-section="4" aria-label="Scroll to Socials" aria-hidden="true" tabindex="-1">
+        <svg viewBox="0 0 24 24"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+      </button>
     </section>
 
     <section id="socials">
@@ -306,15 +307,15 @@
         <button class="skip-btn" id="skipSocials">Skip</button>
       </div>
       <div class="socials-container">
-        <div class="socials-title">socials</div>
         <a href="https://discord.com/users/1555622813266874383" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>discord</div><span class="right-arrow">↗</span></a>
         <a href="https://x.com/noctewt" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>x</div><span class="right-arrow">↗</span></a>
         <a href="https://youtube.com/@sbnct" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>youtube</div><span class="right-arrow">↗</span></a>
         <a href="https://github.com/sbnct" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>github</div><span class="right-arrow">↗</span></a>
         <a href="https://steamcommunity.com/profiles/76561198642012974" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>steam</div><span class="right-arrow">↗</span></a>
-        <a href="https://open.spotify.com/user/31v62rjp5uhhgbfqtyjvz2ophpsi" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>spotify</div><span class="right-arrow">↗</span></a>
-        <div class="disclaimer">This is the ONLY official subnocte's website with actual links on his accounts. Everything else is fake.</div>
       </div>
+      <button class="scroll-btn section-scroll-btn" type="button" data-next-section="0" aria-label="Back to Home" aria-hidden="true" tabindex="-1">
+        <svg viewBox="0 0 24 24"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg>
+      </button>
     </section>
   </div>
 
@@ -365,10 +366,29 @@
       canScroll = !locked;
     }
 
+    function showScrollButton(index) {
+      const button = sections[index].querySelector('.section-scroll-btn');
+      if (!button) return;
+      button.classList.add('visible');
+      button.setAttribute('aria-hidden', 'false');
+      button.removeAttribute('tabindex');
+    }
+
+    function sectionCanScroll(section, deltaY) {
+      if (!section || section.scrollHeight <= section.clientHeight) return false;
+      const maxScroll = section.scrollHeight - section.clientHeight;
+      return deltaY > 0
+        ? section.scrollTop < maxScroll - 1
+        : deltaY < 0 && section.scrollTop > 1;
+    }
+
     // Перехват колесика
     window.addEventListener('wheel', (e) => {
       if (!canScroll) { e.preventDefault(); return; }
       if (isAnimating) { e.preventDefault(); return; }
+
+      const section = e.target instanceof Element ? e.target.closest('section') : null;
+      if (sectionCanScroll(section, e.deltaY)) return;
       
       if (e.deltaY > 0) goToSection(currentIndex + 1);
       else if (e.deltaY < 0) goToSection(currentIndex - 1);
@@ -376,8 +396,10 @@
 
     // Перехват тача для мобилок
     let touchStartY = 0;
+    let touchStartSection = null;
     window.addEventListener('touchstart', (e) => {
       touchStartY = e.touches[0].clientY;
+      touchStartSection = e.target instanceof Element ? e.target.closest('section') : null;
     }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
@@ -386,6 +408,10 @@
       
       const touchEndY = e.touches[0].clientY;
       const diff = touchStartY - touchEndY;
+      if (sectionCanScroll(touchStartSection, diff)) {
+        touchStartY = touchEndY;
+        return;
+      }
       
       if (Math.abs(diff) > 50) {
         if (diff > 0) goToSection(currentIndex + 1);
@@ -409,7 +435,12 @@
     // ================= HERO =================
     const typeSora = document.getElementById('type-sora');
     const typeCaveat = document.getElementById('type-caveat');
-    const heroScrollBtn = document.getElementById('heroScrollBtn');
+
+    document.querySelectorAll('.section-scroll-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        goToSection(Number(button.getAttribute('data-next-section')));
+      });
+    });
 
     function typeText(element, text, speed, callback) {
       let i = 0;
@@ -428,96 +459,32 @@
       setScrollLock(true);
       typeText(typeSora, "hey, it's ", 80, () => {
         typeText(typeCaveat, "subnocte", 100, () => {
-          heroScrollBtn.classList.add('visible');
+          showScrollButton(0);
           setScrollLock(false);
         });
       });
-    });
-
-    heroScrollBtn.addEventListener('click', () => {
-      goToSection(1);
     });
 
     // ================= ABOUT =================
     const aboutText = document.getElementById('about-text');
     const aboutString = "I'm Maxim Nikolaev, also known as <strong>subnocte</strong> (sbnct/noctewt on some platforms). I am a future PhD in linguistics, vibecoder, photographer, and a chess player. I create small games and apps; I am known for creating <strong>StartOrigin</strong> - a platform for storing, organising and sharing photos. I really like taking photos, but I have an old phone with an awful camera, so I hope I could buy myself a new one so my photos wouldn't look that ugly xD.";
 
-    let aboutTyped = false;
-    let aboutTyping = false;
-    let aboutTimeout = null;
-
-    function typeHTML(element, htmlString, speed, callback) {
-      element.innerHTML = '';
-      const parts = [];
-      let currentIndex = 0;
-      const regex = /<strong>(.*?)<\/strong>/g;
-      let match;
-      while ((match = regex.exec(htmlString)) !== null) {
-        if (match.index > currentIndex) parts.push({ text: htmlString.slice(currentIndex, match.index), bold: false });
-        parts.push({ text: match[1], bold: true });
-        currentIndex = regex.lastIndex;
-      }
-      if (currentIndex < htmlString.length) parts.push({ text: htmlString.slice(currentIndex), bold: false });
-
-      let partIndex = 0, charIndex = 0;
-      
-      function typeNext() {
-        if (partIndex >= parts.length) {
-          if (callback) callback();
-          return;
-        }
-        const part = parts[partIndex];
-        if (charIndex >= part.text.length) {
-          partIndex++;
-          charIndex = 0;
-          typeNext();
-          return;
-        }
-        const char = part.text[charIndex];
-        if (part.bold) {
-          if (charIndex === 0) {
-            const strong = document.createElement('strong');
-            strong.id = 'temp-strong';
-            element.appendChild(strong);
-          }
-          document.getElementById('temp-strong').textContent += char;
-          if (charIndex === part.text.length - 1) document.getElementById('temp-strong').removeAttribute('id');
-        } else {
-          const openStrong = document.getElementById('temp-strong');
-          if (openStrong) openStrong.removeAttribute('id');
-          element.appendChild(document.createTextNode(char));
-        }
-        charIndex++;
-        aboutTimeout = setTimeout(typeNext, speed);
-      }
-      typeNext();
-    }
-
-    document.getElementById('skipAbout').addEventListener('click', () => {
-      if (aboutTyping) {
-        aboutTyping = false;
-        clearTimeout(aboutTimeout);
-        aboutText.innerHTML = aboutString;
-        setScrollLock(false);
-        document.getElementById('skipAbout').classList.add('hidden');
-      }
-    });
-
     // ================= INFO / PROJECTS / SOCIALS =================
+    let aboutRevealed = false;
     let infoRevealed = false;
     let projectsRevealed = false;
     let socialsRevealed = false;
 
     function triggerSectionAnimations(index) {
-      if (index === 1 && !aboutTyped) {
-        aboutTyped = true;
-        aboutTyping = true;
+      if (index === 1 && !aboutRevealed) {
+        aboutRevealed = true;
         setScrollLock(true);
-        typeHTML(aboutText, aboutString, 15, () => {
-          aboutTyping = false;
+        aboutText.innerHTML = aboutString;
+        aboutText.classList.add('revealed');
+        setTimeout(() => {
           setScrollLock(false);
-          document.getElementById('skipAbout').classList.add('hidden');
-        });
+          showScrollButton(1);
+        }, 700);
       }
       
       if (index === 2 && !infoRevealed) {
@@ -526,6 +493,7 @@
         document.getElementById('info').classList.add('revealed');
         setTimeout(() => {
           setScrollLock(false);
+          showScrollButton(2);
           document.getElementById('skipInfo').classList.add('hidden');
         }, 1200);
       }
@@ -536,6 +504,7 @@
         document.getElementById('projects').classList.add('revealed');
         setTimeout(() => {
           setScrollLock(false);
+          showScrollButton(3);
           document.getElementById('skipProjects').classList.add('hidden');
         }, 1200);
       }
@@ -546,15 +515,18 @@
         document.getElementById('socials').classList.add('revealed');
         setTimeout(() => {
           setScrollLock(false);
+          showScrollButton(4);
           document.getElementById('skipSocials').classList.add('hidden');
         }, 1200);
       }
+
     }
 
     document.getElementById('skipInfo').addEventListener('click', () => {
       if (infoRevealed) {
         document.getElementById('info').classList.add('revealed');
         setScrollLock(false);
+        showScrollButton(2);
         document.getElementById('skipInfo').classList.add('hidden');
       }
     });
@@ -563,6 +535,7 @@
       if (projectsRevealed) {
         document.getElementById('projects').classList.add('revealed');
         setScrollLock(false);
+        showScrollButton(3);
         document.getElementById('skipProjects').classList.add('hidden');
       }
     });
@@ -571,6 +544,7 @@
       if (socialsRevealed) {
         document.getElementById('socials').classList.add('revealed');
         setScrollLock(false);
+        showScrollButton(4);
         document.getElementById('skipSocials').classList.add('hidden');
       }
     });
