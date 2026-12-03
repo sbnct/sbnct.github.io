@@ -562,14 +562,16 @@ function AppContent() {
       <OnlineStatusContext.Provider value={onlineUserIds}>
         <>
           <AdminView onExitAdmin={handleExitAdmin} onOpenCinema={openCinema} />
-          <CinemaModal
-            items={cinemaState?.items || []}
-            initialIndex={cinemaState?.index || 0}
-            currentUserId={session?.user?.id || null}
-            onRequireAuth={() => openAuth('signin')}
-            onShowToast={showToast}
-            onClose={() => setCinemaState(null)}
-          />
+          {cinemaState && (
+            <CinemaModal
+              items={cinemaState.items}
+              initialIndex={cinemaState.index}
+              currentUserId={session?.user?.id || null}
+              onRequireAuth={() => openAuth('signin')}
+              onShowToast={showToast}
+              onClose={() => setCinemaState(null)}
+            />
+          )}
           {authModalOpen && (
             <AuthView
               initialMode={authInitialMode}
@@ -834,14 +836,16 @@ function AppContent() {
         </div>
       </main>
 
-      <CinemaModal
-        items={cinemaState?.items || []}
-        initialIndex={cinemaState?.index || 0}
-        currentUserId={session?.user?.id || null}
-        onRequireAuth={() => openAuth('signin')}
-        onShowToast={showToast}
-        onClose={() => setCinemaState(null)}
-      />
+      {cinemaState && (
+        <CinemaModal
+          items={cinemaState.items}
+          initialIndex={cinemaState.index}
+          currentUserId={session?.user?.id || null}
+          onRequireAuth={() => openAuth('signin')}
+          onShowToast={showToast}
+          onClose={() => setCinemaState(null)}
+        />
+      )}
 
       {authModalOpen && (
         <AuthView
