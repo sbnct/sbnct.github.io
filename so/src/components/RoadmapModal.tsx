@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 
 export const APP_VERSION = 'v1.05';
 
@@ -75,6 +75,8 @@ interface RoadmapModalProps {
 }
 
 export const RoadmapModal: React.FC<RoadmapModalProps> = ({ isOpen, onClose }) => {
+  const { shouldRender, isClosing } = useModalPresence(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -84,12 +86,14 @@ export const RoadmapModal: React.FC<RoadmapModalProps> = ({ isOpen, onClose }) =
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+        className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+          isClosing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop'
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label="StartOrigin Roadmap"
@@ -97,7 +101,9 @@ export const RoadmapModal: React.FC<RoadmapModalProps> = ({ isOpen, onClose }) =
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md max-h-[85vh] flex flex-col bg-white border border-black/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-modal-pop"
+          className={`w-full max-w-md max-h-[85vh] flex flex-col bg-white border border-black/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 ${
+            isClosing ? 'animate-modal-pop-out' : 'animate-modal-pop'
+          }`}
         >
           <div className="flex items-center justify-between gap-3 shrink-0">
             <div>

@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { AchievementIconKey, AchievementStatus } from '../lib/achievements';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresenceValue } from './ModalPortal';
 
 function renderIconSymbol(icon: AchievementIconKey, className: string) {
   switch (icon) {
@@ -102,14 +102,17 @@ export const AchievementDetailModal: React.FC<AchievementDetailModalProps> = ({
   status,
   onClose,
 }) => {
-  if (!status) return null;
+  const detailModal = useModalPresenceValue(status);
+  if (!detailModal.value) return null;
 
-  const { definition, unlocked, progressPct, progressText } = status;
+  const { definition, unlocked, progressPct, progressText } = detailModal.value;
 
   return (
     <ModalPortal>
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+      className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+        detailModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={`${definition.name} achievement details`}
@@ -121,7 +124,7 @@ export const AchievementDetailModal: React.FC<AchievementDetailModalProps> = ({
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
-            <AchievementBadgeIcon status={status} size="lg" />
+            <AchievementBadgeIcon status={detailModal.value} size="lg" />
             <h2 className="text-base font-semibold text-[#0A0A0A] truncate min-w-0">
               {definition.name}
             </h2>

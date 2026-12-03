@@ -41,7 +41,10 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [swipeX, setSwipeX] = useState(0);
+  const [closeDragY, setCloseDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [isSwipeClosing, setIsSwipeClosing] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [liked, setLiked] = useState(false);
   const [likeBusy, setLikeBusy] = useState(false);
@@ -53,6 +56,10 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
     null
   );
   const swipeStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const gestureAxisRef = useRef<'x' | 'y' | null>(null);
+  const didDragRef = useRef(false);
+  const closeStartedRef = useRef(false);
+  const closeDragYRef = useRef(0);
 
   useEffect(() => {
     setActiveIndex(
@@ -113,7 +120,17 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
     setScale(1);
     setOffset({ x: 0, y: 0 });
     setSwipeX(0);
+    setCloseDragY(0);
+    closeDragYRef.current = 0;
   }, []);
+
+  const requestClose = useCallback((swipeDismiss = false) => {
+    if (closeStartedRef.current) return;
+    closeStartedRef.current = true;
+    setIsSwipeClosing(swipeDismiss);
+    setIsClosing(true);
+    window.setTimeout(onClose, 240);
+  }, [onClose]);
 
   useEffect(() => {
     resetView();
@@ -145,7 +162,7 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
   useEffect(() => {
     if (!photo) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
       if (e.key === 'ArrowLeft') goPrev();
       if (e.key === 'ArrowRight') goNext();
       if (e.key === '+' || e.key === '=') zoomBy(0.5);
@@ -154,7 +171,7 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [photo, onClose, goPrev, goNext, zoomBy, resetView]);
+  }, [photo, requestClose, goPrev, goNext, zoomBy, resetView]);
 
   if (!photo) return null;
 
@@ -166,8 +183,11 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if ((e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
+    didDragRef.current = false;
+    gestureAxisRef.current = null;
 
     if (scale > 1) {
       panStartRef.current = {
@@ -177,7 +197,7 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
         origY: offset.y,
       };
       swipeStartRef.current = null;
-    } else if (hasMultiple) {
+    } else {
       swipeStartRef.current = {
         x: e.clientX,
         y: e.clientY,
@@ -193,6 +213,7 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
     if (scale > 1 && panStartRef.current) {
       const dx = e.clientX - panStartRef.current.x;
       const dy = e.clientY - panStartRef.current.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) didDragRef.current = true;
       setOffset({
         x: panStartRef.current.origX + dx,
         y: panStartRef.current.origY + dy,
@@ -200,13 +221,25 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
       return;
     }
 
-    if (scale <= 1 && hasMultiple && swipeStartRef.current) {
+    if (scale <= 1 && swipeStartRef.current) {
       const dx = e.clientX - swipeStartRef.current.x;
-      // Gentle resistance at edges
-      if ((dx > 0 && !hasPrev) || (dx < 0 && !hasNext)) {
-        setSwipeX(dx * 0.28);
-      } else {
-        setSwipeX(dx);
+      const dy = e.clientY - swipeStartRef.current.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) didDragRef.current = true;
+      if (!gestureAxisRef.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+        gestureAxisRef.current = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+      }
+
+      if (gestureAxisRef.current === 'y') {
+        closeDragYRef.current = Math.max(0, dy);
+        setCloseDragY(closeDragYRef.current);
+        setSwipeX(0);
+      } else if (gestureAxisRef.current === 'x' && hasMultiple) {
+        // Gentle resistance at the ends of the photo list.
+        if ((dx > 0 && !hasPrev) || (dx < 0 && !hasNext)) {
+          setSwipeX(dx * 0.28);
+        } else {
+          setSwipeX(dx);
+        }
       }
     }
   };
@@ -215,22 +248,43 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
     setIsDragging(false);
     panStartRef.current = null;
 
-    if (scale <= 1 && hasMultiple && swipeStartRef.current) {
+    if (scale <= 1 && swipeStartRef.current) {
       const elapsed = Date.now() - swipeStartRef.current.time;
-      const velocity = Math.abs(swipeX) / Math.max(1, elapsed);
-      const passedThreshold = Math.abs(swipeX) > 56 || (velocity > 0.35 && Math.abs(swipeX) > 20);
-
-      if (passedThreshold) {
-        if (swipeX < 0 && hasNext) {
-          goNext();
-        } else if (swipeX > 0 && hasPrev) {
-          goPrev();
+      if (gestureAxisRef.current === 'y') {
+        const dragDistance = closeDragYRef.current;
+        const velocity = dragDistance / Math.max(1, elapsed);
+        if (dragDistance > 110 || (velocity > 0.55 && dragDistance > 36)) {
+          requestClose(true);
+        } else {
+          setCloseDragY(0);
+          closeDragYRef.current = 0;
         }
+      } else if (gestureAxisRef.current === 'x' && hasMultiple) {
+        const velocity = Math.abs(swipeX) / Math.max(1, elapsed);
+        const passedThreshold =
+          Math.abs(swipeX) > 56 || (velocity > 0.35 && Math.abs(swipeX) > 20);
+
+        if (passedThreshold) {
+          if (swipeX < 0 && hasNext) {
+            goNext();
+          } else if (swipeX > 0 && hasPrev) {
+            goPrev();
+          }
+        }
+        setSwipeX(0);
       }
-      setSwipeX(0);
     }
 
     swipeStartRef.current = null;
+    gestureAxisRef.current = null;
+    window.setTimeout(() => {
+      didDragRef.current = false;
+    }, 0);
+  };
+
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (didDragRef.current || (event.target as HTMLElement).closest('button')) return;
+    requestClose();
   };
 
   const handleDoubleClick = () => {
@@ -319,10 +373,21 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
   return (
     <ModalPortal>
     <div
-      className="fixed inset-0 z-50 bg-[#050505]/95 backdrop-blur-2xl flex flex-col justify-between select-none animate-modal-backdrop"
+      className={`cinema-modal fixed inset-0 z-50 bg-[#050505]/95 backdrop-blur-2xl flex flex-col justify-between select-none ${
+        isClosing ? '' : 'animate-cinema-in'
+      } ${
+        isDragging ? 'is-dragging' : ''
+      }`}
+      style={{
+        transform: `translate3d(0, ${
+          isClosing ? (isSwipeClosing ? '100vh' : '28px') : `${closeDragY}px`
+        }, 0)`,
+        opacity: isClosing ? 0 : Math.max(0.35, 1 - closeDragY / 600),
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={`Cinema view for ${photo.title}`}
+      onClick={handleClick}
     >
       {/* Top Cinema Bar */}
       <div className="flex items-center justify-between px-4 sm:px-8 py-4 z-10 bg-gradient-to-b from-black/70 to-transparent">
@@ -344,7 +409,7 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => requestClose()}
           aria-label="Close cinema view"
           className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors shrink-0"
         >

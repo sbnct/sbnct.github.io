@@ -17,7 +17,7 @@ import { RulesModal } from './RulesModal';
 import { PlayWhileWaitingModal } from './PlayWhileWaitingModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 import {
   getPhotoUploadErrorMessage,
   validatePhotoUpload,
@@ -92,6 +92,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   const [cooldownMs, setCooldownMs] = useState(0);
   const [rulesConfirmOpen, setRulesConfirmOpen] = useState(false);
   const [playWhileWaitingOpen, setPlayWhileWaitingOpen] = useState(false);
+  const { shouldRender, isClosing } = useModalPresence(isOpen);
 
   useEffect(() => {
     if (isOpen) {
@@ -126,7 +127,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
     };
   }, []);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const targetCollection = collections.find((c) => c.id === defaultCollectionId);
   const destinationName = targetCollection ? targetCollection.name : 'Unsorted';
@@ -411,7 +412,9 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   return (
     <ModalPortal>
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+      className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+        isClosing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={`Add photo to ${destinationName}`}
@@ -420,7 +423,9 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
       <form
         onSubmit={handleUploadPhotos}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-5 shadow-2xl animate-modal-pop"
+        className={`w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-5 sm:p-7 space-y-5 shadow-2xl ${
+          isClosing ? 'animate-modal-pop-out' : 'animate-modal-pop'
+        }`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">

@@ -4,7 +4,7 @@ import { Collection, CollectionPrivacy } from '../types';
 import { createCollection } from '../lib/collections';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 
 interface CreateCollectionModalProps {
   isOpen: boolean;
@@ -32,8 +32,9 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
   const [allowedUserIds, setAllowedUserIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { shouldRender, isClosing } = useModalPresence(isOpen);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const close = () => {
     if (submitting) return;
@@ -77,7 +78,9 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+        className={`fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+          isClosing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop'
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label="Create collection"
@@ -86,7 +89,9 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
         <form
           onSubmit={handleSubmit}
           onClick={(event) => event.stopPropagation()}
-          className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-6 space-y-5 shadow-2xl animate-modal-pop"
+          className={`w-full max-w-md max-h-[90vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-6 space-y-5 shadow-2xl ${
+            isClosing ? 'animate-modal-pop-out' : 'animate-modal-pop'
+          }`}
         >
           <div className="flex items-start justify-between gap-3">
             <div>

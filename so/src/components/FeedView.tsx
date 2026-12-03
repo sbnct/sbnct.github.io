@@ -31,7 +31,7 @@ import { APP_VERSION, RoadmapModal } from './RoadmapModal';
 import { RulesModal } from './RulesModal';
 import { SlidingTabs } from './SlidingTabs';
 import { NotificationsPanel } from './NotificationsPanel';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 
 interface FeedViewProps {
@@ -72,6 +72,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const [roadmapOpen, setRoadmapOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [mobileNotificationsOpen, setMobileNotificationsOpen] = useState(false);
+  const notificationsModal = useModalPresence(mobileNotificationsOpen);
 
   useEffect(() => {
     if (!mobileNotificationsOpen) return;
@@ -625,10 +626,12 @@ export const FeedView: React.FC<FeedViewProps> = ({
       </div>
 
       {/* Mobile Notifications Modal */}
-      {mobileNotificationsOpen && currentUserId && (
+      {notificationsModal.shouldRender && currentUserId && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              notificationsModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Notifications"

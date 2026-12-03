@@ -2,733 +2,601 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="subnocte's stuff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>subnocte</title>
-  <link rel="icon" type="image/png" href="https://yt3.googleusercontent.com/EbBId-vFmQUxnE3txZG47eXzBT09QvP4ORgFOIzqDy01Yr-WKKPBzppxImsPp-qxEQBZRnjQ5CI=s160-c-k-c0x00ffffff-no-rj">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Sora:wght@100..800&display=swap" rel="stylesheet">
   <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
     :root {
-      color-scheme: dark;
-      --bg: #000;
-      --text: #f5f5f5;
-      --muted: #b8b8b8;
-      --subtle: #777;
-      --line: rgba(255,255,255,.09);
-      --hand: "Caveat", cursive;
-      --sans: "Sora", sans-serif;
+      --bg: #f4f4f5;
+      --text: #111111;
+      --text-muted: #666666;
+      --card-bg: #ffffff;
+      --border: #e0e0e0;
+      --font-sora: 'Sora', sans-serif;
+      --font-caveat: 'Caveat', cursive;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { min-height: 100%; scroll-behavior: smooth; }
+    html, body { height: 100%; overflow: hidden; }
+    
     body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1.25rem;
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--text);
-      font-family: var(--sans);
-      font-size: 15px;
-      font-weight: 300;
-      line-height: 1.75;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    button, a { -webkit-tap-highlight-color: transparent; }
-    button { font: inherit; }
-    a { color: inherit; }
-    button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: 4px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 480px;
-      text-align: center;
-    }
-
-    /* ===== SECTIONS ===== */
-    .section {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.6rem;
-      animation: fade-in .28s ease both;
-    }
-    .section.visible { display: flex; }
-    @keyframes fade-in {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ===== HOME ===== */
-    .news-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: .45rem;
-      padding: .5rem 1.15rem;
-      border: 1px solid rgba(255,255,255,.35);
-      border-radius: 8px;
-      background: rgba(255,255,255,.04);
-      color: var(--text);
-      font-size: .8rem;
-      font-weight: 500;
-      letter-spacing: .03em;
-      cursor: pointer;
-      transition: color .18s ease, border-color .18s ease, background .18s ease;
-    }
-    .news-btn:hover {
-      color: #000;
-      border-color: #fff;
-      background: #fff;
-    }
-    .news-btn .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #4ade80;
-      flex: 0 0 auto;
-    }
-    .news-btn:hover .dot { background: #000; }
-
-    .avatar {
-      width: 96px;
-      height: 96px;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,.16);
-      border-radius: 50%;
-      background: #111;
-    }
-    .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .name {
-      font-family: var(--hand);
-      font-size: 3.6rem;
-      font-weight: 700;
-      line-height: 1;
-    }
-    .home-links {
-      display: flex;
-      flex-direction: column;
-      gap: .55rem;
-      width: 100%;
-      max-width: 260px;
-    }
-    .home-link {
-      display: block;
-      width: 100%;
-      padding: .72rem 1.2rem;
-      border: 1px solid var(--line);
-      border-radius: 100px;
-      background: transparent;
-      color: var(--muted);
-      font-size: .92rem;
-      font-weight: 400;
-      letter-spacing: .03em;
-      cursor: pointer;
-      transition: color .18s ease, border-color .18s ease, background .18s ease;
-    }
-    .home-link:hover {
-      color: #fff;
-      border-color: rgba(255,255,255,.4);
-      background: rgba(255,255,255,.03);
-    }
-
-    /* ===== SUB SECTIONS ===== */
-    .section-header {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      gap: 1rem;
-    }
-    .back-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: .35rem;
-      padding: .35rem .8rem;
-      border: 1px solid var(--line);
-      border-radius: 100px;
-      background: transparent;
-      color: var(--muted);
-      font-size: .8rem;
-      cursor: pointer;
-      transition: color .18s ease, border-color .18s ease;
-    }
-    .back-btn:hover { color: #fff; border-color: rgba(255,255,255,.35); }
-    .section-title {
-      flex: 1;
-      font-family: var(--hand);
-      font-size: 2.4rem;
-      font-weight: 700;
-      line-height: 1.1;
-      text-align: center;
-      margin-right: 2.6rem;
-    }
-
-    /* ===== INFO ===== */
-    .info-text {
-      color: var(--muted);
-      font-size: 1.02rem;
-      line-height: 1.9;
-      max-width: 360px;
-    }
-    .info-block {
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-    }
-    .info-block-title {
-      margin-bottom: .55rem;
-      color: #929292;
-      font-family: var(--sans);
-      font-size: .72rem;
-      font-weight: 500;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-    }
-    .info-tags {
-      color: var(--muted);
-      font-size: .92rem;
-      font-weight: 300;
-      line-height: 2.1;
-    }
-    .sep { margin: 0 .22rem; color: #4a4a4a; }
-
-    .skill-word {
-      position: relative;
-      display: inline-block;
-      border-bottom: 1px dashed rgba(255,255,255,.35);
-      color: #e8e8e8;
-      font-weight: 400;
-      cursor: pointer;
-      user-select: none;
-      transition: color .18s ease, border-color .18s ease;
-    }
-    .skill-word:hover, .skill-word.active { border-bottom-color: #fff; color: #fff; }
-    .skill-tooltip {
-      position: absolute;
-      z-index: 10;
-      bottom: calc(100% + .65rem);
-      left: 50%;
-      width: max-content;
-      max-width: min(240px, 78vw);
-      padding: .48rem .85rem;
-      transform: translate(-50%, 5px);
-      border-radius: 7px;
-      background: #f5f5f5;
-      color: #111;
-      font-size: .75rem;
-      font-weight: 400;
+      font-family: var(--font-sora);
       line-height: 1.5;
-      text-align: center;
-      white-space: normal;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
-    }
-    .skill-tooltip::after {
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      border: 5px solid transparent;
-      border-top-color: #f5f5f5;
-      content: "";
-    }
-    .skill-word.active .skill-tooltip {
-      transform: translate(-50%, 0);
-      opacity: 1;
-      visibility: visible;
     }
 
-    /* ===== LISTS ===== */
-    .list {
+    .scroll-container {
+      width: 100%;
+      height: 100vh;
+      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+
+    section {
+      height: 100vh;
       display: flex;
       flex-direction: column;
-      gap: .5rem;
-      width: 100%;
-      max-width: 320px;
-      text-align: left;
-    }
-    .list-subtitle {
-      width: 100%;
-      max-width: 320px;
-      margin-top: .4rem;
-      margin-bottom: -.1rem;
-      color: #929292;
-      font-family: var(--sans);
-      font-size: .72rem;
-      font-weight: 500;
-      letter-spacing: .14em;
-      text-align: left;
-      text-transform: uppercase;
-    }
-    .list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      width: 100%;
-      padding: .78rem 1.1rem;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #0b0b0b;
-      color: var(--text);
-      font-size: .92rem;
-      text-align: left;
-      text-decoration: none;
-      cursor: pointer;
-      transition: border-color .18s ease, background .18s ease, transform .18s ease;
-    }
-    .list-item:hover {
-      border-color: rgba(255,255,255,.28);
-      background: #121212;
-      transform: translateX(2px);
-    }
-    .list-item .arrow { color: #555; font-size: .8rem; flex: 0 0 auto; }
-    .list-item:hover .arrow { color: #fff; }
-
-    .social-item {
-      display: flex;
-      align-items: center;
-      gap: .8rem;
-      padding: .7rem 1.1rem;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #0b0b0b;
-      color: var(--muted);
-      font-size: .9rem;
-      text-decoration: none;
-      transition: border-color .18s ease, background .18s ease, color .18s ease, transform .18s ease;
-    }
-    .social-item:hover {
-      color: #fff;
-      border-color: rgba(255,255,255,.28);
-      background: #121212;
-      transform: translateX(2px);
-    }
-    .social-icon { width: 17px; height: 17px; flex: 0 0 auto; opacity: .9; }
-    .social-item:hover .social-icon { opacity: 1; }
-    .external-mark { margin-left: auto; color: #555; font-size: .75rem; }
-    .social-item:hover .external-mark { color: #fff; }
-
-    /* ===== MODAL ===== */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      align-items: center;
       justify-content: center;
-      padding: 1.25rem;
-      background: rgba(0,0,0,.82);
-      backdrop-filter: blur(4px);
-    }
-    .modal-overlay.open { display: flex; animation: fade-in .18s ease both; }
-    .modal {
+      padding: 4rem 1.5rem;
+      max-width: 800px;
+      margin: 0 auto;
       position: relative;
-      width: 100%;
-      max-width: 470px;
-      padding: 2.1rem 2rem 1.8rem;
-      border: 1px solid rgba(255,255,255,.13);
-      border-radius: 13px;
-      background: #0d0d0d;
-      box-shadow: 0 20px 70px rgba(0,0,0,.45);
-      text-align: left;
+      overflow-y: auto; /* для маленьких экранов, если контент не влезает */
+      scrollbar-width: none;
     }
-    .modal-close {
-      position: absolute;
-      top: .65rem;
-      right: .9rem;
-      width: 36px;
-      height: 36px;
-      border: 0;
-      background: transparent;
-      color: #888;
-      font-size: 1.65rem;
-      line-height: 1;
-      cursor: pointer;
+    section::-webkit-scrollbar { display: none; }
+
+    /* ================= МЕНЮ ================= */
+    .menu-btn {
+      position: fixed; top: 1.5rem; left: 1.5rem; z-index: 100;
+      background: var(--card-bg); border: 1px solid var(--border);
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px;
+      cursor: pointer; transition: all 0.3s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
     }
-    .modal-close:hover { color: #fff; }
-    .modal-title {
-      margin-bottom: .75rem;
-      font-family: var(--hand);
-      font-size: 2.2rem;
-      font-weight: 700;
-      line-height: 1.2;
+    .menu-btn:hover { background: var(--bg); }
+    .menu-btn span { display: block; width: 16px; height: 2px; background: var(--text); transition: all 0.3s ease; }
+
+    .sidebar {
+      position: fixed; top: 0; left: -280px; width: 280px; height: 100vh;
+      background: var(--card-bg); border-right: 1px solid var(--border);
+      z-index: 101; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 5rem 2rem 2rem; display: flex; flex-direction: column; gap: 1.2rem;
     }
-    .project-desc {
-      margin-bottom: 1.45rem;
-      color: #b3b3b3;
-      font-size: .89rem;
-      line-height: 1.8;
+    .sidebar.open { left: 0; }
+    .sidebar a { color: var(--text-muted); text-decoration: none; font-size: 1.1rem; font-weight: 500; transition: color 0.3s ease, transform 0.3s ease; cursor: pointer; }
+    .sidebar a:hover { color: var(--text); transform: translateX(8px); }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
     }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+
+    /* ================= HERO ================= */
+    .hero { align-items: center; text-align: center; }
+    .hero-avatar {
+      width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 1.5rem;
+      border: 2px solid var(--card-bg); box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .hero-text { font-size: 2.2rem; margin-bottom: 3rem; min-height: 3.5rem; }
+    .hero-text .sora { font-family: var(--font-sora); font-weight: 400; }
+    .hero-text .caveat { font-family: var(--font-caveat); font-size: 3rem; font-weight: 600; }
+
+    .scroll-btn {
+      background: var(--card-bg); border: 1px solid var(--border); color: var(--text);
+      width: 44px; height: 44px; border-radius: 50%; display: flex; justify-content: center; align-items: center;
+      cursor: pointer; opacity: 0; pointer-events: none; transition: all 0.5s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .scroll-btn.visible { opacity: 1; pointer-events: auto; }
+    .scroll-btn:hover { background: var(--text); color: var(--bg); }
+    .scroll-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; animation: bounce 2s infinite; }
+    @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(4px); } 60% { transform: translateY(2px); } }
+
+    /* ================= ОБЩИЕ ЭЛЕМЕНТЫ ================= */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .section-title { font-size: 1.5rem; font-weight: 600; }
+    .skip-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+      padding: 0.4rem 0.8rem; border-radius: 20px; font-size: 0.8rem; cursor: pointer;
+      transition: all 0.3s ease; font-family: var(--font-sora);
+    }
+    .skip-btn:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .skip-btn.hidden { opacity: 0; pointer-events: none; }
+
+    .about-text { font-size: 1rem; line-height: 1.7; color: var(--text-muted); }
+    .about-text strong { color: var(--text); font-weight: 600; }
+
+    /* ================= INFO ================= */
+    .info-category { margin-bottom: 2rem; }
+    .info-title { font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem; }
+    .pill-container { display: flex; flex-wrap: wrap; gap: 0.8rem; font-size: 1.1rem; }
+    
+    .lang-pill, .hobby-pill {
+      position: relative; cursor: pointer; padding: 0.2rem 0; transition: color 0.3s ease;
+      opacity: 0; transform: translateY(10px);
+    }
+    .revealed .lang-pill, .revealed .hobby-pill { animation: slideUp 0.5s forwards; }
+    .lang-pill:nth-child(1), .hobby-pill:nth-child(1) { animation-delay: 0.1s; }
+    .lang-pill:nth-child(2), .hobby-pill:nth-child(2) { animation-delay: 0.2s; }
+    .lang-pill:nth-child(3), .hobby-pill:nth-child(3) { animation-delay: 0.3s; }
+    .lang-pill:nth-child(4), .hobby-pill:nth-child(4) { animation-delay: 0.4s; }
+    .lang-pill:nth-child(5), .hobby-pill:nth-child(5) { animation-delay: 0.5s; }
+    @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+
+    .lang-pill .flag { font-size: 1.1rem; margin-right: 0.3rem; }
+    .lang-pill .level {
+      position: absolute; top: -22px; left: 50%; transform: translateX(-50%) translateY(5px);
+      background: var(--text); color: var(--bg); padding: 0.2rem 0.6rem; border-radius: 4px;
+      font-size: 0.75rem; opacity: 0; pointer-events: none; transition: all 0.3s ease; white-space: nowrap;
+    }
+    .lang-pill.active .level { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .lang-pill.active { color: var(--text); }
+    .underline {
+      position: absolute; bottom: -2px; left: 0; width: 100%; height: 1px;
+      background-image: linear-gradient(to right, var(--text-muted) 50%, transparent 50%);
+      background-size: 6px 1px; background-repeat: repeat-x; opacity: 0.5;
+    }
+
+    /* ================= PROJECTS ================= */
+    .projects-grid { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; }
+    .project-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      transition: all 0.3s ease; background: var(--card-bg); opacity: 0; transform: translateY(10px);
+      text-decoration: none; color: inherit;
+    }
+    .revealed .project-card { animation: slideUp 0.5s forwards; }
+    .project-card:nth-child(1) { animation-delay: 0.1s; }
+    .project-card:nth-child(2) { animation-delay: 0.2s; }
+    .project-card:hover { border-color: var(--text); background: var(--bg); }
+    .project-card span { font-size: 1rem; font-weight: 500; }
+    .project-card .arrow { font-size: 1.1rem; color: var(--text-muted); transition: transform 0.3s ease; }
+    .project-card:hover .arrow { transform: translate(2px, -2px); color: var(--text); }
+
+    /* ================= МОДАЛКА ================= */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+      z-index: 1000; display: flex; justify-content: center; align-items: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-content {
+      background: var(--card-bg); border: 1px solid var(--border); padding: 2rem;
+      border-radius: 14px; max-width: 360px; width: 90%; text-align: left;
+      transform: translateY(15px); transition: transform 0.3s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .modal-overlay.open .modal-content { transform: translateY(0); }
+    .modal-content h3 { margin-bottom: 0.8rem; font-size: 1.3rem; }
+    .modal-content p { color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem; }
     .modal-btn {
-      display: inline-block;
-      padding: .52rem 1.25rem;
-      border: 1px solid #fff;
-      border-radius: 100px;
-      background: #fff;
-      color: #000;
-      font-size: .83rem;
-      font-weight: 400;
-      text-decoration: none;
-      transition: background .18s ease, color .18s ease;
+      display: inline-block; background: var(--text); color: var(--bg); text-decoration: none;
+      padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+      transition: opacity 0.3s ease; width: 100%; text-align: center;
     }
-    .modal-btn:hover { background: transparent; color: #fff; }
+    .modal-btn:hover { opacity: 0.8; }
 
-    /* ===== NEWS ===== */
-    .news-list {
-      display: flex;
-      flex-direction: column;
-      gap: .75rem;
+    /* ================= SOCIALS ================= */
+    .socials-title { font-family: var(--font-caveat); font-size: 3rem; text-align: center; margin-bottom: 1.5rem; }
+    .social-btn {
+      display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.2rem;
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 0.8rem; text-decoration: none; color: var(--text-muted); transition: all 0.3s ease;
+      opacity: 0; transform: translateY(10px);
     }
-    .news-item {
-      display: flex;
-      flex-direction: column;
-      gap: .3rem;
-      padding: .85rem 1rem;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #111;
-    }
-    .news-headline {
-      color: var(--text);
-      font-size: .95rem;
-      font-weight: 500;
-    }
-    .news-date {
-      color: var(--muted);
-      font-size: .8rem;
-      text-decoration: none;
-      width: fit-content;
-      border-bottom: 1px dashed rgba(255,255,255,.35);
-      transition: color .18s ease, border-color .18s ease;
-    }
-    .news-date:hover { color: #fff; border-bottom-color: #fff; }
+    .revealed .social-btn { animation: slideUp 0.5s forwards; }
+    .social-btn:nth-child(1) { animation-delay: 0.1s; }
+    .social-btn:nth-child(2) { animation-delay: 0.2s; }
+    .social-btn:nth-child(3) { animation-delay: 0.3s; }
+    .social-btn:nth-child(4) { animation-delay: 0.4s; }
+    .social-btn:nth-child(5) { animation-delay: 0.5s; }
+    .social-btn:nth-child(6) { animation-delay: 0.6s; }
+    .social-btn:hover { border-color: var(--text); color: var(--text); background: var(--bg); }
+    .social-btn .left { display: flex; align-items: center; gap: 0.8rem; font-size: 0.95rem; font-weight: 500; }
+    .social-btn .left svg { width: 18px; height: 18px; fill: currentColor; }
+    .social-btn .right-arrow { color: var(--text-muted); }
+    .social-btn:hover .right-arrow { color: var(--text); }
 
-    @media (max-width: 480px) {
-      .name { font-size: 3rem; }
-      .section-title { font-size: 2.1rem; }
-      .modal { padding: 2rem 1.35rem 1.45rem; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-      }
-    }
+    .disclaimer { text-align: center; font-size: 0.75rem; color: #888; margin-top: 2rem; padding: 0 1rem; }
   </style>
 </head>
 <body>
-  <div class="container">
 
-    <!-- HOME -->
-    <div class="section visible" id="section-home">
-      <button class="news-btn" type="button" data-modal="news" aria-haspopup="dialog">
-        <span class="dot" aria-hidden="true"></span>
-        startorigin released!
+  <div class="menu-btn" id="menuBtn"><span></span><span></span><span></span></div>
+  <div class="overlay" id="overlay"></div>
+  <div class="sidebar" id="sidebar">
+    <a href="#hero" data-index="0">Home</a>
+    <a href="#about" data-index="1">About</a>
+    <a href="#info" data-index="2">Info</a>
+    <a href="#projects" data-index="3">Projects</a>
+    <a href="#socials" data-index="4">Socials</a>
+  </div>
+
+  <div class="scroll-container" id="scrollContainer">
+    <section id="hero" class="hero">
+      <img src="https://pbs.twimg.com/profile_images/2116875303511298048/utkjnCAJ_400x400.png" alt="subnocte" class="hero-avatar">
+      <div class="hero-text">
+        <span class="sora" id="type-sora"></span><span class="caveat" id="type-caveat"></span>
+      </div>
+      <button class="scroll-btn" id="heroScrollBtn">
+        <svg viewBox="0 0 24 24"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
       </button>
-      <div class="avatar">
-        <img src="https://yt3.googleusercontent.com/EbBId-vFmQUxnE3txZG47eXzBT09QvP4ORgFOIzqDy01Yr-WKKPBzppxImsPp-qxEQBZRnjQ5CI=s160-c-k-c0x00ffffff-no-rj" alt="subnocte's avatar">
-      </div>
-      <h1 class="name">subnocte</h1>
-      <div class="home-links">
-        <button class="home-link" type="button" data-section="info">info</button>
-        <button class="home-link" type="button" data-section="projects">projects</button>
-        <button class="home-link" type="button" data-section="socials">socials</button>
-      </div>
-    </div>
+    </section>
 
-    <!-- INFO -->
-    <div class="section" id="section-info">
+    <section id="about">
       <div class="section-header">
-        <button class="back-btn" type="button" data-back>← back</button>
-        <h2 class="section-title">info</h2>
+        <div class="section-title">About</div>
+        <button class="skip-btn" id="skipAbout">Skip</button>
       </div>
-      <p class="info-text">i like linguistics, vibecoding and reading.</p>
+      <div class="about-text" id="about-text"></div>
+    </section>
 
-      <div class="info-block">
-        <div class="info-block-title">languages</div>
-        <div class="info-tags">
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">русский 🇷🇺<span class="skill-tooltip">native</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">english 🇬🇧<span class="skill-tooltip">≈b1-b2</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">srpski 🇷🇸<span class="skill-tooltip">b1</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">español 🇪🇸<span class="skill-tooltip">learning</span></span>
-        </div>
-      </div>
-
-      <div class="info-block">
-        <div class="info-block-title">hobbies</div>
-        <div class="info-tags">
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">linguistics<span class="skill-tooltip">spanish as a profile language</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">photography<span class="skill-tooltip">i like 1990s style</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">garageband<span class="skill-tooltip">just creating beats for fun</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">guitar<span class="skill-tooltip">know some songs and melodies</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">vibecoding<span class="skill-tooltip">it's fun to make things</span></span>
-        </div>
-      </div>
-
-      <div class="info-block">
-        <div class="info-block-title">games</div>
-        <div class="info-tags">
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">007: first light<span class="skill-tooltip">i'm just obsessed with bond and spies</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">geoguessr<span class="skill-tooltip">kind of hate it</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">chess.com<span class="skill-tooltip">low elo, i play unranked</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">msfs 2024<span class="skill-tooltip">don't play often but i know the basics</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">osu!<span class="skill-tooltip">idk why but it's relaxing</span></span>
-        </div>
-      </div>
-
-      <div class="info-block">
-        <div class="info-block-title">music</div>
-        <div class="info-tags">
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">(indie) rock<span class="skill-tooltip">twenty one pilots, radiohead, кино, сплин, etc.</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">rap<span class="skill-tooltip">oxxxymiron, noize mc, yeat, 21 savage</span></span><span class="sep">·</span>
-          <span class="skill-word" tabindex="0" role="button" aria-expanded="false">electronics<span class="skill-tooltip">vinter, songs from gd and osu</span></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- PROJECTS -->
-    <div class="section" id="section-projects">
+    <section id="info">
       <div class="section-header">
-        <button class="back-btn" type="button" data-back>← back</button>
-        <h2 class="section-title">projects</h2>
+        <div class="section-title">Info</div>
+        <button class="skip-btn" id="skipInfo">Skip</button>
       </div>
-      <div class="list-subtitle">apps</div>
-      <div class="list">
-        <button class="list-item" type="button" data-modal="startorigin">
-          <span>startorigin</span>
-          <span class="arrow">↗</span>
-        </button>
+      <div class="info-category">
+        <div class="info-title">Languages</div>
+        <div class="pill-container">
+          <div class="lang-pill" data-level="Native"><span class="flag">🇷🇺</span> русский<div class="underline"></div><div class="level">Native</div></div>
+          <div class="lang-pill" data-level="B2"><span class="flag">🇷🇸</span> srpski<div class="underline"></div><div class="level">B2</div></div>
+          <div class="lang-pill" data-level="B2"><span class="flag">🇬🇧</span> english<div class="underline"></div><div class="level">B2</div></div>
+          <div class="lang-pill" data-level="Learning"><span class="flag">🇪🇸</span> español<div class="underline"></div><div class="level">Learning</div></div>
+        </div>
       </div>
-      <div class="list-subtitle">games</div>
-      <div class="list">
-        <button class="list-item" type="button" data-modal="terra">
-          <span>terra</span>
-          <span class="arrow">↗</span>
-        </button>
-        <button class="list-item" type="button" data-modal="antfarm">
-          <span>dangerous ant farm</span>
-          <span class="arrow">↗</span>
-        </button>
+      <div class="info-category">
+        <div class="info-title">Hobbies</div>
+        <div class="pill-container">
+          <div class="hobby-pill">linguistics <div class="underline"></div></div>
+          <div class="hobby-pill">photography <div class="underline"></div></div>
+          <div class="hobby-pill">garageband <div class="underline"></div></div>
+          <div class="hobby-pill">guitar <div class="underline"></div></div>
+          <div class="hobby-pill">vibecoding <div class="underline"></div></div>
+        </div>
       </div>
-    </div>
+      <div class="info-category">
+        <div class="info-title">Games</div>
+        <div class="pill-container">
+          <div class="hobby-pill">007: first light <div class="underline"></div></div>
+          <div class="hobby-pill">geoguessr <div class="underline"></div></div>
+          <div class="hobby-pill">chess.com <div class="underline"></div></div>
+          <div class="hobby-pill">msfs 2024 <div class="underline"></div></div>
+          <div class="hobby-pill">osu! <div class="underline"></div></div>
+        </div>
+      </div>
+      <div class="info-category">
+        <div class="info-title">Music</div>
+        <div class="pill-container">
+          <div class="hobby-pill">(indie) rock <div class="underline"></div></div>
+          <div class="hobby-pill">rap <div class="underline"></div></div>
+          <div class="hobby-pill">electronics <div class="underline"></div></div>
+        </div>
+      </div>
+    </section>
 
-    <!-- SOCIALS -->
-    <div class="section" id="section-socials">
+    <section id="projects">
       <div class="section-header">
-        <button class="back-btn" type="button" data-back>← back</button>
-        <h2 class="section-title">socials</h2>
+        <div class="section-title">Projects</div>
+        <button class="skip-btn" id="skipProjects">Skip</button>
       </div>
-      <div class="list">
-        <a class="social-item" href="https://discord.com/users/1555622813266874383" target="_blank" rel="noopener noreferrer">
-          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.369a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
-          <span>discord</span>
-          <span class="external-mark" aria-hidden="true">↗</span>
-        </a>
-        <a class="social-item" href="https://x.com/sbncts" target="_blank" rel="noopener noreferrer">
-          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          <span>x</span>
-          <span class="external-mark" aria-hidden="true">↗</span>
-        </a>
-        <a class="social-item" href="https://www.youtube.com/@subnoctes" target="_blank" rel="noopener noreferrer">
-          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-          <span>youtube</span>
-          <span class="external-mark" aria-hidden="true">↗</span>
-        </a>
-        <a class="social-item" href="https://github.com/sbnct" target="_blank" rel="noopener noreferrer">
-          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-          <span>github</span>
-          <span class="external-mark" aria-hidden="true">↗</span>
-        </a>
-        <a class="social-item" href="https://steamcommunity.com/profiles/76561198642012974" target="_blank" rel="noopener noreferrer">
-          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0z"/></svg>
-          <span>steam</span>
-          <span class="external-mark" aria-hidden="true">↗</span>
-        </a>
-        <a class="social-item" href="https://open.spotify.com/user/31v62rjp5uhhgbfqtyjvz2ophpsi" target="_blank" rel="noopener noreferrer">
-          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm5.5 17.3a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.1-10.55-1.15a.75.75 0 1 1-.33-1.46c4.58-1.05 8.51-.6 11.66 1.33.35.22.46.68.25 1.03zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.23-1.99-8.15-2.57-11.97-1.4a.94.94 0 1 1-.55-1.8c4.36-1.32 9.78-.68 13.5 1.6.44.27.58.85.31 1.29zm.13-3.4C15.23 8.4 8.5 8.23 4.65 9.4a1.13 1.13 0 1 1-.66-2.16c4.42-1.34 11.77-1.08 16.42 1.68a1.13 1.13 0 0 1-1.16 1.94z"/></svg>
-          <span>spotify</span>
-          <span class="external-mark" aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- MODALS -->
-  <div class="modal-overlay" id="modal-news" role="dialog" aria-modal="true" aria-labelledby="news-title" aria-hidden="true">
-    <div class="modal">
-      <button class="modal-close" type="button" data-close aria-label="close news">×</button>
-      <h2 class="modal-title" id="news-title">news</h2>
-      <div class="news-list">
-          <div class="news-item">
-          <span class="news-headline">startorigin released!</span>
-          <a class="news-date" href="#" rel="noopener noreferrer">19/11/2026</a>
-        </div>
-        <div class="news-item">
-          <span class="news-headline">it's my b-day!</span>
-          <a class="news-date" href="#" rel="noopener noreferrer">06/11/2026</a>
-        </div>
-        <div class="news-item">
-          <span class="news-headline">pip's adventures are in developing!</span>
-          <a class="news-date" href="#" rel="noopener noreferrer">31/10/2026</a>
+      <div class="info-category">
+        <div class="info-title">Apps</div>
+        <div class="projects-grid">
+          <div class="project-card" onclick="openModal()"><span>StartOrigin</span><span class="arrow">↗</span></div>
         </div>
       </div>
-    </div>
+      <div class="info-category">
+        <div class="info-title">Games</div>
+        <div class="projects-grid">
+          <a href="https://sbnct.github.io/terra/" target="_blank" class="project-card"><span>Terra</span><span class="arrow">↗</span></a>
+          <a href="https://dangerousantfarm.vercel.app/" target="_blank" class="project-card"><span>Dangerous Ant Farm</span><span class="arrow">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="socials">
+      <div class="section-header">
+        <div class="section-title" style="visibility:hidden;">Socials</div>
+        <button class="skip-btn" id="skipSocials">Skip</button>
+      </div>
+      <div class="socials-container">
+        <div class="socials-title">socials</div>
+        <a href="https://discord.com/users/1555622813266874383" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>discord</div><span class="right-arrow">↗</span></a>
+        <a href="https://x.com/noctewt" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>x</div><span class="right-arrow">↗</span></a>
+        <a href="https://youtube.com/@sbnct" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>youtube</div><span class="right-arrow">↗</span></a>
+        <a href="https://github.com/sbnct" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>github</div><span class="right-arrow">↗</span></a>
+        <a href="https://steamcommunity.com/profiles/76561198642012974" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>steam</div><span class="right-arrow">↗</span></a>
+        <a href="https://open.spotify.com/user/31v62rjp5uhhgbfqtyjvz2ophpsi" target="_blank" class="social-btn"><div class="left"><svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>spotify</div><span class="right-arrow">↗</span></a>
+        <div class="disclaimer">This is the ONLY official subnocte's website with actual links on his accounts. Everything else is fake.</div>
+      </div>
+    </section>
   </div>
 
-  <div class="modal-overlay" id="modal-lexicon" role="dialog" aria-modal="true" aria-labelledby="lexicon-title" aria-hidden="true">
-    <div class="modal">
-      <button class="modal-close" type="button" data-close aria-label="close project details">×</button>
-      <h2 class="modal-title" id="lexicon-title">lexicon</h2>
-      <p class="project-desc">lexicon is a simple tool for discovering ancient roots in some languages for linguists, philologists, translators, and curious readers. you can also see a meaning of any word in any of the supported languages.</p>
-      <a class="modal-btn" href="https://projectlexicon.vercel.app" target="_blank" rel="noopener noreferrer">take me there</a>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="modal-antfarm" role="dialog" aria-modal="true" aria-labelledby="antfarm-title" aria-hidden="true">
-    <div class="modal">
-      <button class="modal-close" type="button" data-close aria-label="close project details">×</button>
-      <h2 class="modal-title" id="antfarm-title">dangerous ant farm</h2>
-      <p class="project-desc">this is a rhythm-based trash game that i created with ai, although i created some design elements by myself. make sure to read instructions on the main screen before playing.</p>
-      <a class="modal-btn" href="https://dangerousantfarm.vercel.app" target="_blank" rel="noopener noreferrer">take me there</a>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="modal-pipsadventures" role="dialog" aria-modal="true" aria-labelledby="pipsadventures-title" aria-hidden="true">
-    <div class="modal">
-      <button class="modal-close" type="button" data-close aria-label="close project details">×</button>
-      <h2 class="modal-title" id="pipsadventures-title">pip's adventures</h2>
-      <p class="project-desc">pip's adventures is a quiet platformer game. main character pip is forgotten in his owner's notebook, and now he has to escape it.</p>
-      <a class="modal-btn" href="https://pipadv.vercel.app/" target="_blank" rel="noopener noreferrer">take me there</a>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="modal-terra" role="dialog" aria-modal="true" aria-labelledby="terra-title" aria-hidden="true">
-    <div class="modal">
-      <button class="modal-close" type="button" data-close aria-label="close project details">×</button>
-      <h2 class="modal-title" id="terra-title">terra</h2>
-      <p class="project-desc">this is a small game where you need to guess the country by its outline. play daily challenges or side quests.</p>
-      <a class="modal-btn" href="/terra/" target="_blank" rel="noopener noreferrer">take me there</a>
-    </div>
-  </div>
-
-  <!-- STARTORIGIN MODAL -->
-  <div class="modal-overlay" id="modal-startorigin" role="dialog" aria-modal="true" aria-labelledby="startorigin-title" aria-hidden="true">
-    <div class="modal">
-      <button class="modal-close" type="button" data-close aria-label="close project details">×</button>
-      <h2 class="modal-title" id="startorigin-title">startorigin</h2>
-      <p class="project-desc">just a platform for photographers.</p>
-      <a class="modal-btn" href="/so/" target="_blank" rel="noopener noreferrer">take me there</a>
+  <div class="modal-overlay" id="modal">
+    <div class="modal-content">
+      <h3>StartOrigin</h3>
+      <p>A platform for photographers to store, organise and share photos.</p>
+      <a href="https://sbnct.github.io/so/" target="_blank" class="modal-btn">Take me there</a>
     </div>
   </div>
 
   <script>
-    const sections = {
-      home: document.getElementById("section-home"),
-      info: document.getElementById("section-info"),
-      projects: document.getElementById("section-projects"),
-      socials: document.getElementById("section-socials"),
-    };
-    const modals = [...document.querySelectorAll(".modal-overlay")];
-    let lastFocusedElement = null;
+    const sections = document.querySelectorAll('.scroll-container section');
+    const container = document.getElementById('scrollContainer');
+    let currentIndex = 0;
+    let isAnimating = false;
+    let canScroll = false;
 
-    function showSection(name) {
-      Object.values(sections).forEach(s => s.classList.remove("visible"));
-      if (sections[name]) sections[name].classList.add("visible");
-      history.replaceState(null, "", name === "home" ? " " : `#${name}`);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    const menuBtn = document.getElementById('menuBtn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+
+    function toggleMenu() {
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('open');
     }
 
-    document.querySelectorAll("[data-section]").forEach(btn => {
-      btn.addEventListener("click", () => showSection(btn.dataset.section));
-    });
-    document.querySelectorAll("[data-back]").forEach(btn => {
-      btn.addEventListener("click", () => showSection("home"));
-    });
+    menuBtn.addEventListener('click', toggleMenu);
+    overlay.addEventListener('click', toggleMenu);
 
-    function openModal(id) {
-      const modal = document.getElementById(`modal-${id}`);
-      if (!modal) return;
-      lastFocusedElement = document.activeElement;
-      modal.classList.add("open");
-      modal.setAttribute("aria-hidden", "false");
-      document.body.style.overflow = "hidden";
-      modal.querySelector("[data-close]").focus();
-    }
-    function closeModal(modal) {
-      modal.classList.remove("open");
-      modal.setAttribute("aria-hidden", "true");
-      document.body.style.overflow = "";
-      if (lastFocusedElement) lastFocusedElement.focus();
+    // Функция переключения секции
+    function goToSection(index) {
+      if (index < 0 || index >= sections.length) return;
+      if (isAnimating || !canScroll) return;
+      
+      isAnimating = true;
+      currentIndex = index;
+      container.style.transform = `translateY(-${currentIndex * 100}vh)`;
+      
+      setTimeout(() => {
+        isAnimating = false;
+        triggerSectionAnimations(currentIndex);
+      }, 800);
     }
 
-    document.querySelectorAll("[data-modal]").forEach(button => {
-      button.addEventListener("click", () => openModal(button.dataset.modal));
-    });
-    modals.forEach(modal => {
-      modal.addEventListener("click", event => {
-        if (event.target === modal || event.target.closest("[data-close]")) closeModal(modal);
+    // Блокировка/разблокировка скролла
+    function setScrollLock(locked) {
+      canScroll = !locked;
+    }
+
+    // Перехват колесика
+    window.addEventListener('wheel', (e) => {
+      if (!canScroll) { e.preventDefault(); return; }
+      if (isAnimating) { e.preventDefault(); return; }
+      
+      if (e.deltaY > 0) goToSection(currentIndex + 1);
+      else if (e.deltaY < 0) goToSection(currentIndex - 1);
+    }, { passive: false });
+
+    // Перехват тача для мобилок
+    let touchStartY = 0;
+    window.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!canScroll) { e.preventDefault(); return; }
+      if (isAnimating) { e.preventDefault(); return; }
+      
+      const touchEndY = e.touches[0].clientY;
+      const diff = touchStartY - touchEndY;
+      
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) goToSection(currentIndex + 1);
+        else goToSection(currentIndex - 1);
+        touchStartY = touchEndY;
+      }
+    }, { passive: false });
+
+    // Навигация через меню
+    document.querySelectorAll('.sidebar a').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const index = parseInt(link.getAttribute('data-index'));
+        toggleMenu();
+        canScroll = true;
+        isAnimating = false;
+        goToSection(index);
       });
     });
 
-    document.querySelectorAll(".skill-word").forEach(word => {
-      function toggleTooltip() {
-        const willOpen = !word.classList.contains("active");
-        document.querySelectorAll(".skill-word.active").forEach(openWord => {
-          openWord.classList.remove("active");
-          openWord.setAttribute("aria-expanded", "false");
-        });
-        if (willOpen) {
-          word.classList.add("active");
-          word.setAttribute("aria-expanded", "true");
-        }
+    // ================= HERO =================
+    const typeSora = document.getElementById('type-sora');
+    const typeCaveat = document.getElementById('type-caveat');
+    const heroScrollBtn = document.getElementById('heroScrollBtn');
+
+    function typeText(element, text, speed, callback) {
+      let i = 0;
+      element.textContent = '';
+      function type() {
+        if (i < text.length) {
+          element.textContent += text.charAt(i);
+          i++;
+          setTimeout(type, speed);
+        } else if (callback) callback();
       }
-      word.addEventListener("click", toggleTooltip);
-      word.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleTooltip();
-        }
+      type();
+    }
+
+    window.addEventListener('load', () => {
+      setScrollLock(true);
+      typeText(typeSora, "hey, it's ", 80, () => {
+        typeText(typeCaveat, "subnocte", 100, () => {
+          heroScrollBtn.classList.add('visible');
+          setScrollLock(false);
+        });
       });
     });
 
-    document.addEventListener("click", event => {
-      if (!event.target.closest(".skill-word")) {
-        document.querySelectorAll(".skill-word.active").forEach(word => {
-          word.classList.remove("active");
-          word.setAttribute("aria-expanded", "false");
-        });
+    heroScrollBtn.addEventListener('click', () => {
+      goToSection(1);
+    });
+
+    // ================= ABOUT =================
+    const aboutText = document.getElementById('about-text');
+    const aboutString = "I'm Maxim Nikolaev, also known as <strong>subnocte</strong> (sbnct/noctewt on some platforms). I am a future PhD in linguistics, vibecoder, photographer, and a chess player. I create small games and apps; I am known for creating <strong>StartOrigin</strong> - a platform for storing, organising and sharing photos. I really like taking photos, but I have an old phone with an awful camera, so I hope I could buy myself a new one so my photos wouldn't look that ugly xD.";
+
+    let aboutTyped = false;
+    let aboutTyping = false;
+    let aboutTimeout = null;
+
+    function typeHTML(element, htmlString, speed, callback) {
+      element.innerHTML = '';
+      const parts = [];
+      let currentIndex = 0;
+      const regex = /<strong>(.*?)<\/strong>/g;
+      let match;
+      while ((match = regex.exec(htmlString)) !== null) {
+        if (match.index > currentIndex) parts.push({ text: htmlString.slice(currentIndex, match.index), bold: false });
+        parts.push({ text: match[1], bold: true });
+        currentIndex = regex.lastIndex;
+      }
+      if (currentIndex < htmlString.length) parts.push({ text: htmlString.slice(currentIndex), bold: false });
+
+      let partIndex = 0, charIndex = 0;
+      
+      function typeNext() {
+        if (partIndex >= parts.length) {
+          if (callback) callback();
+          return;
+        }
+        const part = parts[partIndex];
+        if (charIndex >= part.text.length) {
+          partIndex++;
+          charIndex = 0;
+          typeNext();
+          return;
+        }
+        const char = part.text[charIndex];
+        if (part.bold) {
+          if (charIndex === 0) {
+            const strong = document.createElement('strong');
+            strong.id = 'temp-strong';
+            element.appendChild(strong);
+          }
+          document.getElementById('temp-strong').textContent += char;
+          if (charIndex === part.text.length - 1) document.getElementById('temp-strong').removeAttribute('id');
+        } else {
+          const openStrong = document.getElementById('temp-strong');
+          if (openStrong) openStrong.removeAttribute('id');
+          element.appendChild(document.createTextNode(char));
+        }
+        charIndex++;
+        aboutTimeout = setTimeout(typeNext, speed);
+      }
+      typeNext();
+    }
+
+    document.getElementById('skipAbout').addEventListener('click', () => {
+      if (aboutTyping) {
+        aboutTyping = false;
+        clearTimeout(aboutTimeout);
+        aboutText.innerHTML = aboutString;
+        setScrollLock(false);
+        document.getElementById('skipAbout').classList.add('hidden');
       }
     });
 
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        modals.forEach(modal => {
-          if (modal.classList.contains("open")) closeModal(modal);
+    // ================= INFO / PROJECTS / SOCIALS =================
+    let infoRevealed = false;
+    let projectsRevealed = false;
+    let socialsRevealed = false;
+
+    function triggerSectionAnimations(index) {
+      if (index === 1 && !aboutTyped) {
+        aboutTyped = true;
+        aboutTyping = true;
+        setScrollLock(true);
+        typeHTML(aboutText, aboutString, 15, () => {
+          aboutTyping = false;
+          setScrollLock(false);
+          document.getElementById('skipAbout').classList.add('hidden');
         });
-        document.querySelectorAll(".skill-word.active").forEach(word => {
-          word.classList.remove("active");
-          word.setAttribute("aria-expanded", "false");
-        });
-        showSection("home");
+      }
+      
+      if (index === 2 && !infoRevealed) {
+        infoRevealed = true;
+        setScrollLock(true);
+        document.getElementById('info').classList.add('revealed');
+        setTimeout(() => {
+          setScrollLock(false);
+          document.getElementById('skipInfo').classList.add('hidden');
+        }, 1200);
+      }
+      
+      if (index === 3 && !projectsRevealed) {
+        projectsRevealed = true;
+        setScrollLock(true);
+        document.getElementById('projects').classList.add('revealed');
+        setTimeout(() => {
+          setScrollLock(false);
+          document.getElementById('skipProjects').classList.add('hidden');
+        }, 1200);
+      }
+      
+      if (index === 4 && !socialsRevealed) {
+        socialsRevealed = true;
+        setScrollLock(true);
+        document.getElementById('socials').classList.add('revealed');
+        setTimeout(() => {
+          setScrollLock(false);
+          document.getElementById('skipSocials').classList.add('hidden');
+        }, 1200);
+      }
+    }
+
+    document.getElementById('skipInfo').addEventListener('click', () => {
+      if (infoRevealed) {
+        document.getElementById('info').classList.add('revealed');
+        setScrollLock(false);
+        document.getElementById('skipInfo').classList.add('hidden');
       }
     });
 
-    const initial = location.hash.replace("#", "");
-    if (["info", "projects", "socials"].includes(initial)) showSection(initial);
-    else showSection("home");
+    document.getElementById('skipProjects').addEventListener('click', () => {
+      if (projectsRevealed) {
+        document.getElementById('projects').classList.add('revealed');
+        setScrollLock(false);
+        document.getElementById('skipProjects').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('skipSocials').addEventListener('click', () => {
+      if (socialsRevealed) {
+        document.getElementById('socials').classList.add('revealed');
+        setScrollLock(false);
+        document.getElementById('skipSocials').classList.add('hidden');
+      }
+    });
+
+    // ================= ЯЗЫКИ =================
+    document.querySelectorAll('.lang-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.lang-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+      });
+    });
+
+    // ================= МОДАЛКА =================
+    function openModal() {
+      document.getElementById('modal').classList.add('open');
+    }
+
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') {
+        document.getElementById('modal').classList.remove('open');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+    });
   </script>
 </body>
 </html>

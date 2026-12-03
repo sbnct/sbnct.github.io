@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, RotateCcw, X } from 'lucide-react';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 
 type Game = 'number' | 'memory' | 'clicker';
 
@@ -34,6 +34,7 @@ export const PlayWhileWaitingModal: React.FC<PlayWhileWaitingModalProps> = ({
   onClose,
 }) => {
   const [game, setGame] = useState<Game | null>(null);
+  const { shouldRender, isClosing } = useModalPresence(isOpen);
 
   useEffect(() => {
     if (!isOpen) {
@@ -48,19 +49,23 @@ export const PlayWhileWaitingModal: React.FC<PlayWhileWaitingModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-modal-backdrop"
+        className={`fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm ${
+          isClosing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop'
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label="Play while waiting"
         onClick={onClose}
       >
         <div
-          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-black/[0.08] bg-white p-5 shadow-2xl animate-modal-pop sm:p-7"
+          className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-black/[0.08] bg-white p-5 shadow-2xl sm:p-7 ${
+            isClosing ? 'animate-modal-pop-out' : 'animate-modal-pop'
+          }`}
           onClick={(event) => event.stopPropagation()}
         >
           <div className="mb-5 flex items-center justify-between gap-3">

@@ -39,7 +39,7 @@ import { ResilientImage } from './ResilientImage';
 import { AddPhotoModal } from './AddPhotoModal';
 import { RulesModal } from './RulesModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresenceValue } from './ModalPortal';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
 
 const GALLERY_SEARCH_PLACEHOLDERS = ['summer', 'mountains', 'architecture'];
@@ -97,6 +97,13 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
   const [modalError, setModalError] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const deleteModal = useModalPresenceValue(deleteTarget);
+  const renameModal = useModalPresenceValue(renameTarget);
+  const moveModal = useModalPresenceValue(moveTarget);
+  const photoPrivacyModal = useModalPresenceValue(photoPrivacyTarget);
+  const colRenameModal = useModalPresenceValue(colRenameTarget);
+  const colPrivacyModal = useModalPresenceValue(colPrivacyTarget);
+  const colDeleteModal = useModalPresenceValue(colDeleteTarget);
   const [addModalState, setAddModalState] = useState<{
     open: boolean;
     collectionId: string;
@@ -1048,10 +1055,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       </div>
 
       {/* Delete Confirmation Modal */}
-      {deleteTarget && (
+      {deleteModal.value && (
         <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+          className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+            deleteModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+          }`}
           role="dialog"
           aria-modal="true"
           aria-label="Confirm delete photo"
@@ -1079,7 +1088,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               <button
                 type="button"
                 disabled={actionBusy}
-                onClick={() => handleDeletePhoto(deleteTarget)}
+                onClick={() => handleDeletePhoto(deleteModal.value!)}
                 className="min-h-[40px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium transition-colors disabled:opacity-40"
               >
                 {actionBusy ? 'Deleting...' : 'Delete'}
@@ -1091,10 +1100,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Rename Modal */}
-      {renameTarget && (
+      {renameModal.value && (
         <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+          className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+            renameModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+          }`}
           role="dialog"
           aria-modal="true"
           onClick={() => setRenameTarget(null)}
@@ -1134,10 +1145,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Move to Collection Modal */}
-      {moveTarget && (
+      {moveModal.value && (
         <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+          className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+            moveModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+          }`}
           role="dialog"
           aria-modal="true"
           onClick={() => setMoveTarget(null)}
@@ -1148,7 +1161,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             className="w-full max-w-sm bg-white border border-black/[0.08] rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-pop"
           >
             <h2 className="text-base font-semibold text-[#0A0A0A]">
-              Move &ldquo;{moveTarget.title}&rdquo;
+              Move &ldquo;{moveModal.value.title}&rdquo;
             </h2>
             <select
               value={moveCollectionId}
@@ -1184,10 +1197,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Photo Privacy Modal */}
-      {photoPrivacyTarget && (
+      {photoPrivacyModal.value && (
         <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+          className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+            photoPrivacyModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+          }`}
           role="dialog"
           aria-modal="true"
           onClick={() => setPhotoPrivacyTarget(null)}
@@ -1198,7 +1213,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             className="w-full max-w-md max-h-[85vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-pop"
           >
             <h2 className="text-base font-semibold text-[#0A0A0A]">
-              Privacy for &ldquo;{photoPrivacyTarget.title}&rdquo;
+              Privacy for &ldquo;{photoPrivacyModal.value.title}&rdquo;
             </h2>
             {modalError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
@@ -1285,10 +1300,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Collection Rename Modal */}
-      {colRenameTarget && (
+      {colRenameModal.value && (
         <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+          className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+            colRenameModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+          }`}
           role="dialog"
           aria-modal="true"
           onClick={() => setColRenameTarget(null)}
@@ -1333,10 +1350,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Collection Privacy Modal */}
-      {colPrivacyTarget && (
+      {colPrivacyModal.value && (
         <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+          className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+            colPrivacyModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+          }`}
           role="dialog"
           aria-modal="true"
           onClick={() => setColPrivacyTarget(null)}
@@ -1347,7 +1366,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             className="w-full max-w-md max-h-[85vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-pop"
           >
             <h2 className="text-base font-semibold text-[#0A0A0A]">
-              Privacy for &ldquo;{colPrivacyTarget.name}&rdquo;
+              Privacy for &ldquo;{colPrivacyModal.value.name}&rdquo;
             </h2>
             {modalError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
@@ -1434,10 +1453,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Collection Delete Confirmation Modal */}
-      {colDeleteTarget && (
+      {colDeleteModal.value && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              colDeleteModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Confirm delete collection"
@@ -1450,7 +1471,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               <div className="space-y-1.5">
                 <h2 className="text-base font-semibold text-[#0A0A0A]">Are you sure?</h2>
                 <p className="text-xs text-[#737373] leading-relaxed">
-                  Deleting &ldquo;{colDeleteTarget.name}&rdquo; can&apos;t be undone.
+                  Deleting &ldquo;{colDeleteModal.value.name}&rdquo; can&apos;t be undone.
                 </p>
               </div>
 
@@ -1461,7 +1482,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               )}
 
               {(() => {
-                const count = photos.filter((p) => p.collection_id === colDeleteTarget.id).length;
+                const count = photos.filter((p) => p.collection_id === colDeleteModal.value!.id).length;
                 if (count === 0) return null;
                 return (
                   <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#FAFAFA] border border-black/[0.08] cursor-pointer">
@@ -1497,7 +1518,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                 <button
                   type="button"
                   disabled={actionBusy}
-                  onClick={() => handleDeleteCollection(colDeleteTarget)}
+                  onClick={() => handleDeleteCollection(colDeleteModal.value!)}
                   className="min-h-[40px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium transition-colors disabled:opacity-40"
                 >
                   {actionBusy ? 'Deleting...' : 'Delete'}

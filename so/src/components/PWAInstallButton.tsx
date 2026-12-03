@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 
 interface PWAInstallButtonProps {
   compact?: boolean;
@@ -10,6 +10,7 @@ interface PWAInstallButtonProps {
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = false }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const iosGuideModal = useModalPresence(showIOSGuide);
 
   if (isInstalled) {
     return null;
@@ -48,10 +49,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
           <span>Install App</span>
         </button>
 
-        {showIOSGuide && (
+        {iosGuideModal.shouldRender && (
           <ModalPortal>
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-modal-backdrop"
+              className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 ${
+                iosGuideModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+              }`}
               role="dialog"
               aria-modal="true"
               onClick={() => setShowIOSGuide(false)}

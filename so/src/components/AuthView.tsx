@@ -3,7 +3,7 @@ import { CheckCircle2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { SwipeCaptcha } from './SwipeCaptcha';
 import { SlidingTabs } from './SlidingTabs';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useAnimatedModalClose } from './ModalPortal';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
 
 const SIGN_IN_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
@@ -41,6 +41,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const { close: closeModal, isClosing } = useAnimatedModalClose(() => onClose?.());
   const identifierPlaceholder = useTypingPlaceholder(
     identifier,
     SIGN_IN_PLACEHOLDERS,
@@ -238,7 +239,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
         {onClose && (
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose ? closeModal : undefined}
             aria-label="Close authentication"
             className="min-h-[40px] min-w-[40px] -mt-1 -mr-1 flex items-center justify-center rounded-full hover:bg-[#F5F5F7] transition-colors"
           >
@@ -428,10 +429,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-modal-backdrop"
+        className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto ${
+          isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+        }`}
         role="dialog"
         aria-modal="true"
-        onClick={onClose}
+        onClick={onClose ? closeModal : undefined}
       >
         {card}
       </div>

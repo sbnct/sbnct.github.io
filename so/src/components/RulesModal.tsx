@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getProfileShareUrl } from '../lib/utils';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 import { SlidingTabs } from './SlidingTabs';
 
 interface RulesModalProps {
@@ -80,6 +80,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'general' | 'photo'>('general');
   const [guidelinesAuthorId, setGuidelinesAuthorId] = useState<string | null>(null);
+  const { shouldRender, isClosing } = useModalPresence(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -119,12 +120,14 @@ export const RulesModal: React.FC<RulesModalProps> = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+        className={`fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+          isClosing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop'
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label="StartOrigin rules"
@@ -132,7 +135,9 @@ export const RulesModal: React.FC<RulesModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-modal-pop"
+          className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white border border-black/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 ${
+            isClosing ? 'animate-modal-pop-out' : 'animate-modal-pop'
+          }`}
         >
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl font-semibold tracking-tight text-[#0A0A0A]">

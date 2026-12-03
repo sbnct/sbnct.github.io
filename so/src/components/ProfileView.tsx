@@ -83,7 +83,7 @@ const DEFAULT_TAB_OPTIONS: { value: NavTab; label: string }[] = [
   { value: 'gallery', label: 'Gallery' },
   { value: 'profile', label: 'Profile' },
 ];
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import {
   AchievementStatus,
@@ -208,6 +208,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Edit profile modal state (General only)
   const [editOpen, setEditOpen] = useState(false);
+  const subscribersModal = useModalPresence(subscribersModalOpen);
+  const privacySettingsModal = useModalPresence(privacySettingsOpen);
+  const defaultTabSettingsModal = useModalPresence(defaultTabSettingsOpen);
+  const interfaceSettingsModal = useModalPresence(interfaceSettingsOpen);
+  const moreModal = useModalPresence(moreOpen);
+  const editModal = useModalPresence(editOpen);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
   const [editBio, setEditBio] = useState('');
@@ -1705,10 +1711,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </>
       )}
 
-      {privacySettingsOpen && isOwnProfile && (
+      {privacySettingsModal.shouldRender && isOwnProfile && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              privacySettingsModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Privacy settings"
@@ -1785,10 +1793,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ModalPortal>
       )}
 
-      {defaultTabSettingsOpen && isOwnProfile && (
+      {defaultTabSettingsModal.shouldRender && isOwnProfile && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              defaultTabSettingsModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Default tab settings"
@@ -1842,10 +1852,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ModalPortal>
       )}
 
-      {interfaceSettingsOpen && isOwnProfile && (
+      {interfaceSettingsModal.shouldRender && isOwnProfile && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              interfaceSettingsModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Interface settings"
@@ -1894,10 +1906,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ModalPortal>
       )}
 
-      {moreOpen && isOwnProfile && (
+      {moreModal.shouldRender && isOwnProfile && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-[60] overflow-y-auto bg-white"
+            className={`fixed inset-0 z-[60] overflow-y-auto bg-white ${
+              moreModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Landing page"
@@ -1930,10 +1944,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* Edit Profile Modal (General Only) */}
-      {editOpen && (
+      {editModal.shouldRender && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              editModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Edit Profile"
@@ -2048,10 +2064,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* Connections Modal: Followers | Following | Restricted (Own Profile) */}
-      {subscribersModalOpen && isOwnProfile && (
+      {subscribersModal.shouldRender && isOwnProfile && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop"
+            className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
+              subscribersModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Manage followers and following"

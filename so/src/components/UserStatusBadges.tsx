@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Ban, Bot, Handshake, X } from 'lucide-react';
-import { ModalPortal } from './ModalPortal';
+import { ModalPortal, useModalPresence } from './ModalPortal';
 
 const BOT_USERNAMES = new Set(['lee', 'chak', 'odek']);
 const EARLY_TESTER_USERNAMES = new Set(['rolee']);
@@ -26,6 +26,8 @@ export const UserStatusBadges: React.FC<UserStatusBadgesProps> = ({
 }) => {
   const [showBanDetails, setShowBanDetails] = useState(false);
   const [showEarlyTesterDetails, setShowEarlyTesterDetails] = useState(false);
+  const banDetailsModal = useModalPresence(showBanDetails);
+  const earlyTesterModal = useModalPresence(showEarlyTesterDetails);
   const bannedUntilDate = bannedUntil ? new Date(bannedUntil) : null;
   const isBanned =
     bannedUntilDate !== null &&
@@ -109,10 +111,12 @@ export const UserStatusBadges: React.FC<UserStatusBadgesProps> = ({
           <Handshake className="h-3 w-3" strokeWidth={2.2} />
         </span>
       )}
-      {showEarlyTesterDetails && isEarlyTester && (
+      {earlyTesterModal.shouldRender && isEarlyTester && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm animate-modal-backdrop"
+            className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm ${
+              earlyTesterModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Early tester badge details"
@@ -145,10 +149,12 @@ export const UserStatusBadges: React.FC<UserStatusBadgesProps> = ({
           </div>
         </ModalPortal>
       )}
-      {showBanDetails && isBanned && formattedUntil && (
+      {banDetailsModal.shouldRender && isBanned && formattedUntil && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm animate-modal-backdrop"
+            className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm ${
+              banDetailsModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
             role="dialog"
             aria-modal="true"
             aria-label="Ban details"
