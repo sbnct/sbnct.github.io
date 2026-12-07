@@ -30,11 +30,18 @@ jobs:
         working-directory: so
 
       - name: Build StartOrigin for /so/
-        run: bun run build
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in GitHub Actions secrets."
+            exit 1
+          fi
+          bun run build
         working-directory: so
         env:
           VITE_BASE_PATH: /so/
           VITE_API_BASE_URL: https://startorigin00.vercel.app
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Assemble Pages site
         run: |
