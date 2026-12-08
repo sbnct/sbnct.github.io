@@ -36,10 +36,11 @@ import { SlidingTabs } from './SlidingTabs';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { CreateCollectionModal } from './CreateCollectionModal';
 import {
-  compressPhotoForUpload,
+  compressImage,
   getPhotoUploadErrorMessage,
   validatePhotoUpload,
 } from '../lib/photoUploadValidation';
+import { uploadPhotoAssets } from '../lib/photoStorage';
 
 interface AddViewProps {
   currentUserId: string | null;
@@ -302,22 +303,11 @@ export const AddView: React.FC<AddViewProps> = ({
 
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const uploadFile = await compressPhotoForUpload(item.file);
+        const uploadFile = await compressImage(item.file);
         const safeName = sanitizeFilename(uploadFile.name || `photo-${i}.webp`);
         const storagePath = `${currentUserId}/${Date.now()}-${i}-${safeName}`;
 
-        const { error: uploadErr } = await supabase.storage
-          .from('photos')
-          .upload(storagePath, uploadFile, {
-            cacheControl: '31536000',
-            upsert: false,
-          });
-
-        if (uploadErr) {
-          throw new Error(
-            `Storage upload failed (${uploadErr.message}). Ensure the "photos" bucket and policies from the SQL script are active.`
-          );
-        }
+        await uploadPhotoAssets(storagePath, uploadFile);
 
         const { data: urlData } = supabase.storage
           .from('photos')

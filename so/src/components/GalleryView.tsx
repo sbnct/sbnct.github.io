@@ -34,6 +34,7 @@ import {
   getPhotoShareUrl,
   getVisibilityLabel,
 } from '../lib/utils';
+import { getPhotoThumbnailStoragePath } from '../lib/photoImageDelivery';
 import { AuthView } from './AuthView';
 import { ResilientImage } from './ResilientImage';
 import { AddPhotoModal } from './AddPhotoModal';
@@ -214,7 +215,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     setActionBusy(true);
     try {
       if (photo.storage_path) {
-        await supabase.storage.from('photos').remove([photo.storage_path]);
+        await supabase.storage
+          .from('photos')
+          .remove([
+            photo.storage_path,
+            getPhotoThumbnailStoragePath(photo.storage_path),
+          ]);
       }
       const { error } = await supabase
         .from('photos')
@@ -405,9 +411,14 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       const insidePhotos = photos.filter((p) => p.collection_id === col.id);
 
       if (colDeletePhotosToo && insidePhotos.length > 0) {
-        const storagePaths = insidePhotos
-          .map((p) => p.storage_path)
-          .filter((p): p is string => Boolean(p));
+        const storagePaths = insidePhotos.flatMap((photo) =>
+          photo.storage_path
+            ? [
+                photo.storage_path,
+                getPhotoThumbnailStoragePath(photo.storage_path),
+              ]
+            : []
+        );
         if (storagePaths.length > 0) {
           await supabase.storage.from('photos').remove(storagePaths);
         }

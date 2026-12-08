@@ -19,10 +19,11 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 import {
-  compressPhotoForUpload,
+  compressImage,
   getPhotoUploadErrorMessage,
   validatePhotoUpload,
 } from '../lib/photoUploadValidation';
+import { uploadPhotoAssets } from '../lib/photoStorage';
 
 interface AddPhotoModalProps {
   isOpen: boolean;
@@ -258,20 +259,11 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
 
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const uploadFile = await compressPhotoForUpload(item.file);
+        const uploadFile = await compressImage(item.file);
         const safeName = sanitizeFilename(uploadFile.name || `photo-${i}.webp`);
         const storagePath = `${currentUserId}/${Date.now()}-${i}-${safeName}`;
 
-        const { error: uploadErr } = await supabase.storage
-          .from('photos')
-          .upload(storagePath, uploadFile, {
-            cacheControl: '31536000',
-            upsert: false,
-          });
-
-        if (uploadErr) {
-          throw new Error(`Storage upload failed (${uploadErr.message}).`);
-        }
+        await uploadPhotoAssets(storagePath, uploadFile);
 
         const { data: urlData } = supabase.storage
           .from('photos')
