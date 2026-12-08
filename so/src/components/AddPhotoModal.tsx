@@ -19,6 +19,7 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 import {
+  compressPhotoForUpload,
   getPhotoUploadErrorMessage,
   validatePhotoUpload,
 } from '../lib/photoUploadValidation';
@@ -257,12 +258,13 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
 
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const safeName = sanitizeFilename(item.file.name || `photo-${i}.jpg`);
+        const uploadFile = await compressPhotoForUpload(item.file);
+        const safeName = sanitizeFilename(uploadFile.name || `photo-${i}.webp`);
         const storagePath = `${currentUserId}/${Date.now()}-${i}-${safeName}`;
 
         const { error: uploadErr } = await supabase.storage
           .from('photos')
-          .upload(storagePath, item.file, {
+          .upload(storagePath, uploadFile, {
             cacheControl: '31536000',
             upsert: false,
           });
@@ -489,6 +491,9 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
             </p>
             <p className="text-[11px] text-[#737373] mt-1">
               Max 10 MB
+            </p>
+            <p className="text-[11px] text-[#737373] mt-1">
+              Photos are optimized for smaller uploads when possible
             </p>
           </label>
         )}
