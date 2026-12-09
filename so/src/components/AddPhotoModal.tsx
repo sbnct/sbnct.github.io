@@ -19,7 +19,6 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 import {
-  compressImage,
   getPhotoUploadErrorMessage,
   validatePhotoUpload,
 } from '../lib/photoUploadValidation';
@@ -259,11 +258,10 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
 
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const uploadFile = await compressImage(item.file);
-        const safeName = sanitizeFilename(uploadFile.name || `photo-${i}.webp`);
+        const safeName = sanitizeFilename(item.file.name || `photo-${i}`);
         const storagePath = `${currentUserId}/${Date.now()}-${i}-${safeName}`;
 
-        await uploadPhotoAssets(storagePath, uploadFile);
+        await uploadPhotoAssets(storagePath, item.file);
 
         const { data: urlData } = supabase.storage
           .from('photos')
