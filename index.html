@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>subnocte</title>
+  <title>Maxim Nikolaev (subnocte)</title>
   <link rel="icon" type="image/png" href="https://pbs.twimg.com/profile_images/2116875303511298048/utkjnCAJ_400x400.png">
   <link rel="apple-touch-icon" href="https://pbs.twimg.com/profile_images/2116875303511298048/utkjnCAJ_400x400.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,24 +22,22 @@
       --font-caveat: 'Caveat', cursive;
     }
 
-    html, body { height: 100%; overflow: hidden; }
+    html { scroll-behavior: smooth; }
     
     body {
       background-color: var(--bg);
       color: var(--text);
       font-family: var(--font-sora);
       line-height: 1.5;
+      overflow-x: hidden;
     }
 
     .scroll-container {
       width: 100%;
-      height: 100vh;
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform;
     }
 
     section {
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       justify-content: safe center;
@@ -47,10 +45,7 @@
       max-width: 800px;
       margin: 0 auto;
       position: relative;
-      overflow-y: auto; /* для маленьких экранов, если контент не влезает */
-      scrollbar-width: none;
     }
-    section::-webkit-scrollbar { display: none; }
 
     /* ================= HEADER / MENU ================= */
     .site-header {
@@ -219,7 +214,7 @@
 <body>
 
   <header class="site-header">
-    <a class="site-brand" href="#hero" data-index="0">subnocte</a>
+    <a class="site-brand" href="#hero" data-index="0">Maxim Nikolaev (subnocte)</a>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
@@ -235,7 +230,7 @@
 
   <div class="scroll-container" id="scrollContainer">
     <section id="hero" class="hero">
-      <img src="https://pbs.twimg.com/profile_images/2116875303511298048/utkjnCAJ_400x400.png" alt="subnocte" class="hero-avatar">
+      <img src="https://pbs.twimg.com/profile_images/2116875303511298048/utkjnCAJ_400x400.png" alt="Maxim Nikolaev (subnocte)" class="hero-avatar">
       <div class="hero-text">
         <span class="sora" id="type-sora"></span><span class="caveat" id="type-caveat"></span>
       </div>
@@ -344,10 +339,6 @@
 
   <script>
     const sections = document.querySelectorAll('.scroll-container section');
-    const container = document.getElementById('scrollContainer');
-    let currentIndex = 0;
-    let lastWheelNavigationAt = 0;
-    const navigationCooldown = 240;
 
     const menuBtn = document.getElementById('menuBtn');
     const sidebar = document.getElementById('sidebar');
@@ -363,20 +354,10 @@
     menuBtn.addEventListener('click', toggleMenu);
     overlay.addEventListener('click', toggleMenu);
 
-    // Функция переключения секции
     function goToSection(index) {
       if (index < 0 || index >= sections.length) return;
-      if (index === currentIndex) return;
-      
-      currentIndex = index;
-      container.style.transform = `translateY(-${currentIndex * 100}vh)`;
+      sections[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-
-    container.addEventListener('transitionend', (event) => {
-      if (event.target === container && event.propertyName === 'transform') {
-        triggerSectionAnimations(currentIndex);
-      }
-    });
 
     function showScrollButton(index) {
       const button = sections[index].querySelector('.section-scroll-btn');
@@ -386,53 +367,6 @@
       button.removeAttribute('tabindex');
     }
 
-    function sectionCanScroll(section, deltaY) {
-      if (!section || section.scrollHeight <= section.clientHeight) return false;
-      const maxScroll = section.scrollHeight - section.clientHeight;
-      return deltaY > 0
-        ? section.scrollTop < maxScroll - 1
-        : deltaY < 0 && section.scrollTop > 1;
-    }
-
-    // Перехват колесика
-    window.addEventListener('wheel', (e) => {
-      const section = e.target instanceof Element ? e.target.closest('section') : null;
-      if (sectionCanScroll(section, e.deltaY)) return;
-      if (Math.abs(e.deltaY) < 10) return;
-      e.preventDefault();
-      const now = performance.now();
-      if (now - lastWheelNavigationAt < navigationCooldown) return;
-      lastWheelNavigationAt = now;
-      
-      if (e.deltaY > 0) goToSection(currentIndex + 1);
-      else if (e.deltaY < 0) goToSection(currentIndex - 1);
-    }, { passive: false });
-
-    // Перехват тача для мобилок
-    let touchStartY = 0;
-    let touchStartSection = null;
-    window.addEventListener('touchstart', (e) => {
-      touchStartY = e.touches[0].clientY;
-      touchStartSection = e.target instanceof Element ? e.target.closest('section') : null;
-    }, { passive: true });
-
-    window.addEventListener('touchmove', (e) => {
-      const touchEndY = e.touches[0].clientY;
-      const diff = touchStartY - touchEndY;
-      if (sectionCanScroll(touchStartSection, diff)) {
-        touchStartY = touchEndY;
-        return;
-      }
-      
-      if (Math.abs(diff) > 50) {
-        e.preventDefault();
-        if (diff > 0) goToSection(currentIndex + 1);
-        else goToSection(currentIndex - 1);
-        touchStartY = touchEndY;
-      }
-    }, { passive: false });
-
-    // Навигация через меню
     document.querySelectorAll('.sidebar a, .site-brand').forEach(link => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -466,8 +400,8 @@
     }
 
     window.addEventListener('load', () => {
-      typeText(typeSora, "hey, it's ", 25, () => {
-        typeText(typeCaveat, "subnocte", 30, () => {
+      typeText(typeSora, 'Maxim Nikolaev ', 25, () => {
+        typeText(typeCaveat, '(subnocte)', 30, () => {
           showScrollButton(0);
         });
       });
@@ -521,6 +455,15 @@
       }
 
     }
+
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const index = Array.from(sections).indexOf(entry.target);
+        if (index !== -1) triggerSectionAnimations(index);
+      });
+    }, { threshold: 0.2 });
+    sections.forEach((section) => sectionObserver.observe(section));
 
     document.getElementById('skipInfo').addEventListener('click', () => {
       if (infoRevealed) {
