@@ -54,6 +54,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             { data: guidelinesAuthor },
             { data: earlyTester },
             { data: secondEarlyTester },
+            { data: thirdEarlyTester },
             { data: latestUser },
             { data: allUsersRows },
             { data: recentPhotos },
@@ -77,6 +78,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .from('profiles')
               .select('*')
               .ilike('username', 'julestine')
+              .maybeSingle(),
+            supabase
+              .from('profiles')
+              .select('*')
+              .ilike('username', 'wonten.memory')
               .maybeSingle(),
             supabase
               .from('profile_directory')
@@ -106,7 +112,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
           });
           setLastJoinedUser(latestUser ? toProfile(latestUser as ProfileDirectoryEntry) : null);
           setHallOfFameUsers(
-            [pinnedSubnocte, guidelinesAuthor, earlyTester, secondEarlyTester].filter(Boolean) as Profile[]
+            [
+              pinnedSubnocte,
+              guidelinesAuthor,
+              earlyTester,
+              secondEarlyTester,
+              thirdEarlyTester,
+            ].filter(Boolean) as Profile[]
           );
 
           const combinedUsers: Profile[] = [];
@@ -115,6 +127,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             guidelinesAuthor,
             earlyTester,
             secondEarlyTester,
+            thirdEarlyTester,
           ]) {
             if (featuredUser) combinedUsers.push(featuredUser as Profile);
           }
@@ -417,6 +430,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
                               ? '#1 Early Tester'
                               : u.username.toLowerCase() === 'julestine'
                                 ? '#2 Early Tester'
+                                : u.username.toLowerCase() === 'wonten.memory'
+                                  ? '#3 Early Tester'
                                 : u.username.toLowerCase() === 'w1nterxd'
                                   ? 'Windows app developer & Tester'
                                   : 'CEO and Founder'}
