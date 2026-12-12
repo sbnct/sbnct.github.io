@@ -34,14 +34,6 @@ const EFFECTS: { name: PhotoEffect; filter: string }[] = [
   { name: 'Noir', filter: 'grayscale(1) contrast(1.65) brightness(0.9)' },
 ];
 
-const CROP_PRESETS = [
-  { label: 'Free', ratio: null },
-  { label: 'Original', ratio: 'original' },
-  { label: '1:1', ratio: 1 },
-  { label: '4:3', ratio: 4 / 3 },
-  { label: '16:9', ratio: 16 / 9 },
-] as const;
-
 interface CropRect {
   x: number;
   y: number;
@@ -278,7 +270,19 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
     setEdit(next);
   };
 
-  const handleRevert = () => applyEdit(INITIAL_EDIT);
+  const handleRevert = () => {
+    if (
+      edit.effect === INITIAL_EDIT.effect &&
+      edit.rotation === INITIAL_EDIT.rotation &&
+      edit.crop.x === INITIAL_CROP.x &&
+      edit.crop.y === INITIAL_CROP.y &&
+      edit.crop.width === INITIAL_CROP.width &&
+      edit.crop.height === INITIAL_CROP.height
+    ) {
+      return;
+    }
+    applyEdit(INITIAL_EDIT);
+  };
 
   const startRotation = () => {
     if (!rotationStartRef.current) rotationStartRef.current = edit;
@@ -309,27 +313,6 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [edit, handleRedo, handleUndo, onClose, redoStack, saving, undoStack]);
-
-  const setCropPreset = (preset: (typeof CROP_PRESETS)[number]) => {
-    if (preset.ratio === null) {
-      applyEdit({ ...edit, crop: INITIAL_CROP });
-      return;
-    }
-
-    const targetRatio =
-      preset.ratio === 'original' ? sourceRatio : preset.ratio;
-    const width = Math.min(1, targetRatio / sourceRatio);
-    const height = Math.min(1, sourceRatio / targetRatio);
-    applyEdit({
-      ...edit,
-      crop: {
-        x: (1 - width) / 2,
-        y: (1 - height) / 2,
-        width,
-        height,
-      },
-    });
-  };
 
   const beginCropDrag = (
     event: React.PointerEvent<Element>,
@@ -451,8 +434,8 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
             type="button"
             onClick={handleRevert}
             disabled={saving}
-            aria-label="Revert all edits"
-            title="Revert all edits"
+            aria-label="Revert to original photo"
+            title="Revert to original photo"
             className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs hover:bg-white/10 disabled:opacity-40 sm:px-3"
           >
             <RotateCcw className="h-4 w-4" />
@@ -589,18 +572,6 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
             <div className="mb-2 flex items-center gap-2 text-xs font-medium">
               <Crop className="h-3.5 w-3.5" />
               Crop · drag inside to move, corners to resize
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {CROP_PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => setCropPreset(preset)}
-                  className="min-h-10 shrink-0 rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10"
-                >
-                  {preset.label}
-                </button>
-              ))}
             </div>
           </div>
           <label className="block">
