@@ -49,6 +49,7 @@ export interface Photo {
   image_url: string;
   storage_path: string | null;
   privacy: PhotoPrivacy;
+  is_pinned?: boolean;
   allowed_user_ids?: string[] | null;
   tags: string[];
   photo_date: string;

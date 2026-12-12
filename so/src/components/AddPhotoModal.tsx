@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Gamepad2, Layers, Trash2, Upload, X } from 'lucide-react';
+import { Gamepad2, Layers, Upload, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Collection, PhotoPrivacy } from '../types';
 import { sanitizeFilename } from '../lib/utils';
@@ -23,6 +23,8 @@ import {
   validatePhotoUpload,
 } from '../lib/photoUploadValidation';
 import { uploadPhotoAssets } from '../lib/photoStorage';
+import { PendingPhotoCard, PhotoLightbox } from './PendingPhotoCard';
+import { PhotoEditor } from './PhotoEditor';
 
 interface AddPhotoModalProps {
   isOpen: boolean;
@@ -93,6 +95,8 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
   const [cooldownMs, setCooldownMs] = useState(0);
   const [rulesConfirmOpen, setRulesConfirmOpen] = useState(false);
   const [playWhileWaitingOpen, setPlayWhileWaitingOpen] = useState(false);
+  const [previewItem, setPreviewItem] = useState<PendingPhotoItem | null>(null);
+  const [retouchItem, setRetouchItem] = useState<PendingPhotoItem | null>(null);
   const { shouldRender, isClosing } = useModalPresence(isOpen);
 
   useEffect(() => {
@@ -224,6 +228,14 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
 
   const updatePendingItem = (id: string, patch: Partial<PendingPhotoItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  };
+
+  const handleRetouchedItem = (item: PendingPhotoItem, file: File) => {
+    const previewUrl = URL.createObjectURL(file);
+    URL.revokeObjectURL(item.previewUrl);
+    updatePendingItem(item.id, { file, previewUrl });
+    setRetouchItem(null);
+    setPreviewItem(null);
   };
 
   const parseTags = (raw: string): string[] => {
@@ -482,9 +494,6 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
             <p className="text-[11px] text-[#737373] mt-1">
               Max 10 MB
             </p>
-            <p className="text-[11px] text-[#737373] mt-1">
-              Photos are optimized for smaller uploads when possible
-            </p>
           </label>
         )}
 
@@ -495,26 +504,17 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
         )}
 
         {items.length > 0 && useUnified && (
-          <div className="grid grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {items.map((item) => (
-              <div
+              <PendingPhotoCard
                 key={item.id}
-                className="relative aspect-square rounded-xl overflow-hidden border border-black/[0.08] bg-[#F5F5F7]"
-              >
-                <img
-                  src={item.previewUrl}
-                  alt={item.title}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => removePendingItem(item.id)}
-                  aria-label="Remove photo"
-                  className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-black"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
+                imageUrl={item.previewUrl}
+                title={`${unifiedTitle.trim() || item.title}${items.length > 1 ? ` ${items.indexOf(item) + 1}` : ''}`}
+                number={items.indexOf(item) + 1}
+                onOpen={() => setPreviewItem(item)}
+                onRemove={() => removePendingItem(item.id)}
+                onRetouch={() => setRetouchItem(item)}
+              />
             ))}
           </div>
         )}
@@ -552,7 +552,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-[#0A0A0A] mb-1.5">
-                  Destination
+                  Collection
                 </label>
                 <CustomDropdown
                   value={unifiedCollectionId}
@@ -601,68 +601,59 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
               items.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-2xl border border-black/[0.08] bg-[#FAFAFA] space-y-2.5"
+                  className="space-y-2.5 rounded-2xl border border-black/[0.08] bg-[#FAFAFA] p-3.5"
                 >
-                  <div className="flex items-start gap-3">
-                    <img
-                      src={item.previewUrl}
-                      alt={item.title}
-                      className="w-14 h-14 rounded-xl object-cover border border-black/[0.08] shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[11px] font-medium text-[#737373] tabular-nums">
-                          Photo {idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removePendingItem(item.id)}
-                          className="text-xs text-[#737373] hover:text-red-600 transition-colors"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) =>
-                          updatePendingItem(item.id, { title: e.target.value })
+                  <PendingPhotoCard
+                    imageUrl={item.previewUrl}
+                    title={item.title}
+                    number={idx + 1}
+                    onOpen={() => setPreviewItem(item)}
+                    onRemove={() => removePendingItem(item.id)}
+                    onRetouch={() => setRetouchItem(item)}
+                    onTitleChange={(title) =>
+                      updatePendingItem(item.id, { title })
+                    }
+                  />
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[#0A0A0A]">
+                        Privacy
+                      </label>
+                      <CustomDropdown
+                        value={item.privacy}
+                        options={COMPACT_PHOTO_PRIVACY_OPTIONS}
+                        onChange={(value) =>
+                          updatePendingItem(item.id, {
+                            privacy: value as PhotoPrivacy,
+                          })
                         }
-                        placeholder="Photo name"
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-white border border-black/[0.08] focus:border-[#0A0A0A] outline-none text-base md:text-xs"
+                        ariaLabel={`Privacy for ${item.title}`}
+                        className="min-h-[40px] w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-xs"
                       />
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <CustomDropdown
-                      value={item.privacy}
-                      options={COMPACT_PHOTO_PRIVACY_OPTIONS}
-                      onChange={(value) =>
-                        updatePendingItem(item.id, {
-                          privacy: value as PhotoPrivacy,
-                        })
-                      }
-                      ariaLabel={`Privacy for ${item.title}`}
-                      className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-black/[0.08] text-xs"
-                    />
-
-                    <CustomDropdown
-                      value={item.collectionId}
-                      options={photoCollectionOptions}
-                      onChange={(value) =>
-                        updatePendingItem(item.id, { collectionId: value })
-                      }
-                      ariaLabel={`Collection for ${item.title}`}
-                      className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-black/[0.08] text-xs"
-                      onCreateNew={() =>
-                        setCollectionModalTarget({
-                          kind: 'photo',
-                          photoId: item.id,
-                        })
-                      }
-                      createNewLabel="Create new collection"
-                    />
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[#0A0A0A]">
+                        Collection
+                      </label>
+                      <CustomDropdown
+                        value={item.collectionId}
+                        options={photoCollectionOptions}
+                        onChange={(value) =>
+                          updatePendingItem(item.id, { collectionId: value })
+                        }
+                        ariaLabel={`Collection for ${item.title}`}
+                        className="min-h-[40px] w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-xs"
+                        onCreateNew={() =>
+                          setCollectionModalTarget({
+                            kind: 'photo',
+                            photoId: item.id,
+                          })
+                        }
+                        createNewLabel="Create new collection"
+                      />
+                    </div>
 
                     <input
                       type="text"
@@ -711,7 +702,7 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-black/[0.06]">
+        <div className="sticky bottom-2 z-20 flex items-center justify-end gap-2 rounded-2xl border border-black/[0.08] bg-white/95 p-2 pt-2 shadow-lg backdrop-blur">
           <button
             type="button"
             onClick={handleClose}
@@ -737,6 +728,22 @@ export const AddPhotoModal: React.FC<AddPhotoModalProps> = ({
           </button>
         </div>
       </form>
+
+      {previewItem && (
+        <PhotoLightbox
+          imageUrl={previewItem.previewUrl}
+          title={previewItem.title}
+          onClose={() => setPreviewItem(null)}
+        />
+      )}
+      {retouchItem && (
+        <PhotoEditor
+          imageUrl={retouchItem.previewUrl}
+          fileName={retouchItem.file.name}
+          onClose={() => setRetouchItem(null)}
+          onSave={(file) => handleRetouchedItem(retouchItem, file)}
+        />
+      )}
 
       <RulesModal
         isOpen={rulesConfirmOpen}

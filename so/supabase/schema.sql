@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS public.photos (
   image_url text NOT NULL,
   storage_path text,
   privacy text NOT NULL DEFAULT 'public' CHECK (privacy IN ('public', 'followers', 'limited', 'unlisted', 'private')),
+  is_pinned boolean NOT NULL DEFAULT false,
   allowed_user_ids uuid[] NOT NULL DEFAULT '{}',
   tags text[] NOT NULL DEFAULT '{}',
   photo_date date NOT NULL DEFAULT CURRENT_DATE,
@@ -74,6 +75,8 @@ CREATE TABLE IF NOT EXISTS public.photos (
 
 ALTER TABLE public.photos
   ADD COLUMN IF NOT EXISTS allowed_user_ids uuid[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.photos
+  ADD COLUMN IF NOT EXISTS is_pinned boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.photos
   DROP CONSTRAINT IF EXISTS photos_collection_id_fkey;

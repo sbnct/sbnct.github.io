@@ -16,6 +16,7 @@ import {
   Trash2,
   UserCheck,
   Users,
+  WandSparkles,
   X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -35,6 +36,7 @@ import {
   getVisibilityLabel,
 } from '../lib/utils';
 import { getPhotoThumbnailStoragePath } from '../lib/photoImageDelivery';
+import { saveRetouchedPhoto } from '../lib/photoStorage';
 import { AuthView } from './AuthView';
 import { ResilientImage } from './ResilientImage';
 import { AddPhotoModal } from './AddPhotoModal';
@@ -42,6 +44,7 @@ import { RulesModal } from './RulesModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { ModalPortal, useModalPresenceValue } from './ModalPortal';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
+import { PhotoEditor } from './PhotoEditor';
 
 const GALLERY_SEARCH_PLACEHOLDERS = ['summer', 'mountains', 'architecture'];
 
@@ -86,6 +89,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const [photoPrivacyValue, setPhotoPrivacyValue] = useState<PhotoPrivacy>('public');
   const [photoAllowedIds, setPhotoAllowedIds] = useState<string[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<Photo | null>(null);
+  const [retouchTarget, setRetouchTarget] = useState<Photo | null>(null);
 
   // Collection action modals
   const [colRenameTarget, setColRenameTarget] = useState<Collection | null>(null);
@@ -296,7 +300,11 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       const nextAllowed = photoPrivacyValue === 'limited' ? photoAllowedIds : [];
       let { error } = await supabase
         .from('photos')
-        .update({ privacy: photoPrivacyValue, allowed_user_ids: nextAllowed })
+        .update({
+          privacy: photoPrivacyValue,
+          allowed_user_ids: nextAllowed,
+          ...(photoPrivacyValue !== 'public' ? { is_pinned: false } : {}),
+        })
         .eq('id', photoPrivacyTarget.id)
         .eq('user_id', currentUserId);
 
@@ -307,7 +315,10 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       ) {
         const retry = await supabase
           .from('photos')
-          .update({ privacy: photoPrivacyValue })
+          .update({
+            privacy: photoPrivacyValue,
+            ...(photoPrivacyValue !== 'public' ? { is_pinned: false } : {}),
+          })
           .eq('id', photoPrivacyTarget.id)
           .eq('user_id', currentUserId);
         error = retry.error;
@@ -320,7 +331,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       setPhotos((prev) =>
         prev.map((p) =>
           p.id === photoPrivacyTarget.id
-            ? { ...p, privacy: photoPrivacyValue, allowed_user_ids: nextAllowed }
+            ? {
+                ...p,
+                privacy: photoPrivacyValue,
+                allowed_user_ids: nextAllowed,
+                ...(photoPrivacyValue !== 'public' ? { is_pinned: false } : {}),
+              }
             : p
         )
       );
@@ -485,6 +501,34 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     }
   };
 
+  const handleSaveRetouch = async (photo: Photo, file: File) => {
+    if (!currentUserId || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const { imageUrl, storagePath, cleanupError } = await saveRetouchedPhoto(
+        currentUserId,
+        photo,
+        file
+      );
+      setPhotos((previous) =>
+        previous.map((entry) =>
+          entry.id === photo.id
+            ? { ...entry, image_url: imageUrl, storage_path: storagePath }
+            : entry
+        )
+      );
+      setRetouchTarget(null);
+      onDataChanged();
+      onShowToast?.(
+        cleanupError
+          ? `Retouch saved, but old image cleanup failed: ${cleanupError}`
+          : 'Photo retouched'
+      );
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   const handleCopyCollectionLink = async (col: Collection) => {
     const ok = await copyTextToClipboard(getCollectionShareUrl(col.id));
     setColMenuOpenId(null);
@@ -563,6 +607,18 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>Copy Link</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpenId(null);
+                setRetouchTarget(photo);
+              }}
+              className="w-full min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7] flex items-center gap-2.5 text-left"
+            >
+              <WandSparkles className="w-3.5 h-3.5" />
+              <span>Retouch</span>
             </button>
 
             <button
@@ -1541,6 +1597,14 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       )}
 
       {/* Add Photo to Unsorted or Collection Modal */}
+      {retouchTarget && (
+        <PhotoEditor
+          imageUrl={retouchTarget.image_url}
+          fileName={retouchTarget.title}
+          onClose={() => setRetouchTarget(null)}
+          onSave={(file) => handleSaveRetouch(retouchTarget, file)}
+        />
+      )}
       {currentUserId && (
         <AddPhotoModal
           isOpen={addModalState.open}

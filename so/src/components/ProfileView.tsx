@@ -7,18 +7,23 @@ import {
   Check,
   Flag,
   Folder,
+  FolderInput,
   LockKeyhole,
   Link2,
   LogOut,
+  MoreHorizontal,
+  Pin,
   Pencil,
   Search,
   Settings,
   SunMoon,
+  Trash2,
   UserCheck,
   UserMinus,
   UserPlus,
   UserX,
   Users,
+  WandSparkles,
   X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -40,6 +45,7 @@ import {
   formatRelativeTime,
   getCollectionShareUrl,
   getInitials,
+  getPhotoShareUrl,
   getProfileShareUrl,
   sanitizeFilename,
 } from '../lib/utils';
@@ -49,10 +55,15 @@ import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
 import { PWAInstallButton } from './PWAInstallButton';
 import { LikeButton } from './LikeButton';
+import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
+import { PhotoEditor } from './PhotoEditor';
+import { saveRetouchedPhoto } from '../lib/photoStorage';
+import { getPhotoThumbnailStoragePath } from '../lib/photoImageDelivery';
 
 const PROFILE_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
+type ProfilePhotoAction = 'rename' | 'privacy' | 'move' | 'delete' | null;
 const PROFILE_PRIVACY_OPTIONS: {
   value: ProfilePrivacy;
   title: string;
@@ -152,6 +163,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [savedPhotos, setSavedPhotos] = useState<SavedPhotoItem[]>([]);
   const [copiedColId, setCopiedColId] = useState<string | null>(null);
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
+  const [photoMenuOpenId, setPhotoMenuOpenId] = useState<string | null>(null);
+  const [retouchTarget, setRetouchTarget] = useState<Photo | null>(null);
+  const [photoActionBusyId, setPhotoActionBusyId] = useState<string | null>(null);
+  const [photoActionTarget, setPhotoActionTarget] = useState<Photo | null>(null);
+  const [photoAction, setPhotoAction] = useState<ProfilePhotoAction>(null);
+  const [photoActionValue, setPhotoActionValue] = useState('');
+  const [photoActionPrivacy, setPhotoActionPrivacy] =
+    useState<Photo['privacy']>('public');
+  const [photoActionAllowedIds, setPhotoActionAllowedIds] = useState<string[]>([]);
+  const [photoActionCollectionId, setPhotoActionCollectionId] = useState('');
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [likeBusyIds, setLikeBusyIds] = useState<Set<string>>(new Set());
@@ -378,7 +399,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             return canAccessLimited(effectiveUserId, p.allowed_user_ids, currentUserId);
           }
           return false;
-        })
+        }).sort(
+          (a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned))
+        )
       );
       setPublicCollections(
         ((collectionsData as Collection[]) || []).filter((c) => {
@@ -822,6 +845,153 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setEditOpen(true);
   };
 
+  const handleCopyProfilePhotoLink = async (photo: Photo) => {
+    const copied = await copyTextToClipboard(getPhotoShareUrl(photo.id));
+    setPhotoMenuOpenId(null);
+    onShowToast?.(copied ? 'Photo link copied' : 'Could not copy photo link');
+  };
+
+  const handleTogglePhotoPin = async (photo: Photo) => {
+    if (!currentUserId || photoActionBusyId) return;
+    if (!photo.is_pinned && photo.privacy !== 'public') {
+      onShowToast?.('Only public photos can be pinned to your profile.');
+      return;
+    }
+
+    setPhotoActionBusyId(photo.id);
+    try {
+      const nextPinned = !photo.is_pinned;
+      const { error } = await supabase
+        .from('photos')
+        .update({ is_pinned: nextPinned })
+        .eq('id', photo.id)
+        .eq('user_id', currentUserId);
+      if (error) {
+        onShowToast?.(
+          `Could not update pinned photo. Run supabase/pin_profile_photos.sql first. ${error.message}`
+        );
+        return;
+      }
+
+      setPublicPhotos((previous) =>
+        previous
+          .map((item) =>
+            item.id === photo.id ? { ...item, is_pinned: nextPinned } : item
+          )
+          .sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)))
+      );
+      setPhotoMenuOpenId(null);
+      onShowToast?.(nextPinned ? 'Photo pinned to your profile' : 'Photo unpinned');
+      onProfileUpdated();
+    } finally {
+      setPhotoActionBusyId(null);
+    }
+  };
+
+  const closeProfilePhotoAction = () => {
+    setPhotoActionTarget(null);
+    setPhotoAction(null);
+    setPhotoActionValue('');
+    setPhotoActionCollectionId('');
+  };
+
+  const handleProfilePhotoAction = async () => {
+    if (!currentUserId || !photoActionTarget || !photoAction || photoActionBusyId) {
+      return;
+    }
+
+    const photo = photoActionTarget;
+    setPhotoActionBusyId(photo.id);
+    try {
+      if (photoAction === 'delete') {
+        if (photo.storage_path) {
+          const { error: storageError } = await supabase.storage
+            .from('photos')
+            .remove([
+              photo.storage_path,
+              getPhotoThumbnailStoragePath(photo.storage_path),
+            ]);
+          if (storageError) {
+            onShowToast?.(`Could not remove photo files: ${storageError.message}`);
+            return;
+          }
+        }
+        const { error } = await supabase
+          .from('photos')
+          .delete()
+          .eq('id', photo.id)
+          .eq('user_id', currentUserId);
+        if (error) {
+          onShowToast?.(`Could not delete photo: ${error.message}`);
+          return;
+        }
+        onShowToast?.('Photo deleted');
+      } else {
+        const updates =
+          photoAction === 'rename'
+            ? { title: photoActionValue.trim() }
+            : photoAction === 'privacy'
+              ? {
+                  privacy: photoActionPrivacy,
+                  allowed_user_ids:
+                    photoActionPrivacy === 'limited' ? photoActionAllowedIds : [],
+                  is_pinned:
+                    photoActionPrivacy === 'public' ? Boolean(photo.is_pinned) : false,
+                }
+              : { collection_id: photoActionCollectionId || null };
+        if (photoAction === 'rename' && !photoActionValue.trim()) {
+          onShowToast?.('Photo name cannot be empty');
+          return;
+        }
+        const { error } = await supabase
+          .from('photos')
+          .update(updates)
+          .eq('id', photo.id)
+          .eq('user_id', currentUserId);
+        if (error) {
+          onShowToast?.(`Could not update photo: ${error.message}`);
+          return;
+        }
+        onShowToast?.(
+          photoAction === 'rename'
+            ? 'Photo renamed'
+            : photoAction === 'privacy'
+              ? 'Photo privacy updated'
+              : 'Photo moved to collection'
+        );
+      }
+
+      closeProfilePhotoAction();
+      await loadProfileData();
+      onProfileUpdated();
+    } finally {
+      setPhotoActionBusyId(null);
+    }
+  };
+
+  const handleSaveProfilePhotoRetouch = async (photo: Photo, file: File) => {
+    if (!currentUserId) return;
+    const { imageUrl, storagePath, cleanupError } = await saveRetouchedPhoto(
+      currentUserId,
+      photo,
+      file
+    );
+    setPublicPhotos((previous) =>
+      previous.map((item) =>
+        item.id === photo.id
+          ? { ...item, image_url: imageUrl, storage_path: storagePath }
+          : item
+      )
+    );
+    setRetouchTarget(null);
+    onProfileUpdated();
+    onShowToast?.(
+      cleanupError
+        ? `Retouch saved, but old image cleanup failed: ${cleanupError}`
+        : 'Photo retouched'
+    );
+  };
+
   const handleSaveProfilePrivacy = async () => {
     if (!currentUserId || !profile || privacySaving) return;
     setPrivacySaving(true);
@@ -948,6 +1118,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       }
 
       setEditOpen(false);
+      setSettingsOpen(false);
+      setActiveTab('photos');
       await loadProfileData();
       onProfileUpdated();
     } finally {
@@ -1381,7 +1553,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   subtitle: `${profile.name} · @${profile.username}`,
                 }));
                 return publicPhotos.map((photo, idx) => (
-                  <div key={photo.id} className="group flex flex-col">
+                  <div key={photo.id} className="group relative flex flex-col">
                     <button
                       type="button"
                       onClick={() => onOpenCinema(cinemaList[idx], cinemaList)}
@@ -1394,6 +1566,132 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   </button>
+                  {photo.is_pinned && (
+                    <span
+                      title="Pinned to profile"
+                      aria-label="Pinned to profile"
+                      className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#0A0A0A] shadow-sm"
+                    >
+                      <Pin className="h-4 w-4 fill-current" />
+                    </span>
+                  )}
+                  {isOwnProfile && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setPhotoMenuOpenId(
+                            photoMenuOpenId === photo.id ? null : photo.id
+                          );
+                        }}
+                        aria-label={`Photo options for ${photo.title}`}
+                        className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.08] bg-white/90 text-[#0A0A0A] shadow-sm backdrop-blur hover:bg-white"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+                      {photoMenuOpenId === photo.id && (
+                        <div
+                          onClick={(event) => event.stopPropagation()}
+                          className="absolute right-2 top-12 z-20 w-52 rounded-2xl border border-black/[0.1] bg-white p-1.5 shadow-xl"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleCopyProfilePhotoLink(photo)}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                            Copy Link
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotoMenuOpenId(null);
+                              setRetouchTarget(photo);
+                            }}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+                          >
+                            <WandSparkles className="h-3.5 w-3.5" />
+                            Retouch
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePhotoPin(photo)}
+                            disabled={photoActionBusyId === photo.id || (!photo.is_pinned && photo.privacy !== 'public')}
+                            title={!photo.is_pinned && photo.privacy !== 'public' ? 'Only public photos can be pinned' : undefined}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7] disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            <Pin className={`h-3.5 w-3.5 ${photo.is_pinned ? 'fill-current' : ''}`} />
+                            {photo.is_pinned ? 'Unpin from Profile' : 'Pin to Profile'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotoMenuOpenId(null);
+                              setPhotoActionTarget(photo);
+                              setPhotoAction('privacy');
+                              setPhotoActionPrivacy(photo.privacy);
+                              setPhotoActionAllowedIds(photo.allowed_user_ids || []);
+                            }}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+                          >
+                            <LockKeyhole className="h-3.5 w-3.5" />
+                            Change Privacy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotoMenuOpenId(null);
+                              setPhotoActionTarget(photo);
+                              setPhotoAction('rename');
+                              setPhotoActionValue(photo.title);
+                            }}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Rename
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotoMenuOpenId(null);
+                              setPhotoActionTarget(photo);
+                              setPhotoAction('move');
+                              setPhotoActionCollectionId(photo.collection_id || '');
+                            }}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+                          >
+                            <FolderInput className="h-3.5 w-3.5" />
+                            Move to Collection
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotoMenuOpenId(null);
+                              setPhotoActionTarget(photo);
+                              setPhotoAction('delete');
+                            }}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotoMenuOpenId(null);
+                              setSettingsOpen(false);
+                              onNavigateTab('gallery');
+                            }}
+                            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Manage in Gallery
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
                   <div className="flex items-start justify-between gap-2 mt-2">
                     <button
                       type="button"
@@ -2386,6 +2684,138 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* Achievement Detail Modal */}
+      {photoActionTarget && photoAction && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm animate-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${photoAction} photo`}
+            onClick={closeProfilePhotoAction}
+          >
+            <div
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-sm space-y-4 rounded-2xl border border-black/[0.08] bg-white p-5 shadow-2xl animate-modal-pop"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-[#0A0A0A]">
+                  {photoAction === 'rename'
+                    ? 'Rename Photo'
+                    : photoAction === 'privacy'
+                      ? 'Change Privacy'
+                      : photoAction === 'move'
+                        ? 'Move to Collection'
+                        : 'Delete Photo'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={closeProfilePhotoAction}
+                  aria-label="Close photo action"
+                  className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#F5F5F7]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {photoAction === 'rename' && (
+                <input
+                  type="text"
+                  value={photoActionValue}
+                  onChange={(event) => setPhotoActionValue(event.target.value)}
+                  aria-label="Photo name"
+                  className="min-h-11 w-full rounded-xl border border-black/[0.08] bg-[#F5F5F7] px-3 text-sm outline-none focus:border-[#0A0A0A]"
+                  autoFocus
+                />
+              )}
+              {photoAction === 'privacy' && (
+                <>
+                  <label className="block space-y-1.5 text-xs font-medium text-[#525252]">
+                    Photo visibility
+                    <select
+                      value={photoActionPrivacy}
+                      onChange={(event) =>
+                        setPhotoActionPrivacy(event.target.value as Photo['privacy'])
+                      }
+                      className="min-h-11 w-full rounded-xl border border-black/[0.08] bg-[#F5F5F7] px-3 text-sm text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                    >
+                      <option value="public">Public</option>
+                      <option value="followers">Followers</option>
+                      <option value="limited">Limited</option>
+                      <option value="unlisted">By Link</option>
+                      <option value="private">Private</option>
+                    </select>
+                  </label>
+                  {photoActionPrivacy === 'limited' && currentUserId && (
+                    <LimitedUsersPicker
+                      compact
+                      currentUserId={currentUserId}
+                      selectedUserIds={photoActionAllowedIds}
+                      onChange={setPhotoActionAllowedIds}
+                    />
+                  )}
+                </>
+              )}
+              {photoAction === 'move' && (
+                <label className="block space-y-1.5 text-xs font-medium text-[#525252]">
+                  Collection
+                  <select
+                    value={photoActionCollectionId}
+                    onChange={(event) => setPhotoActionCollectionId(event.target.value)}
+                    className="min-h-11 w-full rounded-xl border border-black/[0.08] bg-[#F5F5F7] px-3 text-sm text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                  >
+                    <option value="">Unsorted</option>
+                    {publicCollections.map((collection) => (
+                      <option key={collection.id} value={collection.id}>
+                        {collection.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {photoAction === 'delete' && (
+                <p className="text-sm leading-relaxed text-[#525252]">
+                  Delete “{photoActionTarget.title}”? This cannot be undone.
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={closeProfilePhotoAction}
+                  disabled={photoActionBusyId === photoActionTarget.id}
+                  className="min-h-10 rounded-xl px-4 text-xs font-medium text-[#525252] hover:bg-[#F5F5F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleProfilePhotoAction}
+                  disabled={photoActionBusyId === photoActionTarget.id}
+                  className={`min-h-10 rounded-xl px-4 text-xs font-medium text-white disabled:opacity-50 ${
+                    photoAction === 'delete'
+                      ? 'bg-red-600 hover:bg-red-700'
+                      : 'bg-[#0A0A0A] hover:bg-black/85'
+                  }`}
+                >
+                  {photoActionBusyId === photoActionTarget.id
+                    ? 'Saving...'
+                    : photoAction === 'delete'
+                      ? 'Delete Photo'
+                      : 'Save'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+      {retouchTarget && (
+        <PhotoEditor
+          imageUrl={retouchTarget.image_url}
+          fileName={retouchTarget.title}
+          onClose={() => setRetouchTarget(null)}
+          onSave={(file) => handleSaveProfilePhotoRetouch(retouchTarget, file)}
+        />
+      )}
       <AchievementDetailModal
         status={selectedBadge}
         onClose={() => setSelectedBadge(null)}

@@ -9,7 +9,6 @@ import {
   ImagePlus,
   Layers,
   Link2,
-  Trash2,
   Upload,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -40,6 +39,8 @@ import {
   validatePhotoUpload,
 } from '../lib/photoUploadValidation';
 import { uploadPhotoAssets } from '../lib/photoStorage';
+import { PendingPhotoCard, PhotoLightbox } from './PendingPhotoCard';
+import { PhotoEditor } from './PhotoEditor';
 
 interface AddViewProps {
   currentUserId: string | null;
@@ -113,6 +114,8 @@ export const AddView: React.FC<AddViewProps> = ({
   const [validatingFiles, setValidatingFiles] = useState(false);
   const [collectionModalTarget, setCollectionModalTarget] =
     useState<CollectionModalTarget>(null);
+  const [previewItem, setPreviewItem] = useState<PendingPhotoItem | null>(null);
+  const [retouchItem, setRetouchItem] = useState<PendingPhotoItem | null>(null);
 
   // Add Collection state
   const [collectionName, setCollectionName] = useState('');
@@ -268,6 +271,15 @@ export const AddView: React.FC<AddViewProps> = ({
 
   const updatePendingItem = (id: string, patch: Partial<PendingPhotoItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  };
+
+  const handleRetouchedItem = (item: PendingPhotoItem, file: File) => {
+    const previewUrl = URL.createObjectURL(file);
+    URL.revokeObjectURL(item.previewUrl);
+    updatePendingItem(item.id, { file, previewUrl });
+    setRetouchItem(null);
+    setPreviewItem(null);
+    onShowToast?.('Photo edit saved');
   };
 
   const parseTags = (raw: string): string[] => {
@@ -774,9 +786,6 @@ export const AddView: React.FC<AddViewProps> = ({
                 <p className="text-[11px] text-[#737373] mt-1">
                   Max 10 MB
                 </p>
-                <p className="text-[11px] text-[#737373] mt-1">
-                  Photos are optimized for smaller uploads when possible
-                </p>
               </label>
             )}
 
@@ -788,26 +797,19 @@ export const AddView: React.FC<AddViewProps> = ({
 
             {/* Selected Previews Strip */}
             {items.length > 0 && useUnified && (
-              <div className="grid grid-cols-5 gap-2.5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((item) => (
-                  <div
+                  <PendingPhotoCard
                     key={item.id}
-                    className="relative aspect-square rounded-xl overflow-hidden border border-black/[0.08] bg-[#F5F5F7]"
-                  >
-                    <img
-                      src={item.previewUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removePendingItem(item.id)}
-                      aria-label="Remove photo"
-                      className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-black"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
+                    imageUrl={item.previewUrl}
+                    title={useUnified
+                      ? `${unifiedTitle.trim() || item.title}${items.length > 1 ? ` ${items.indexOf(item) + 1}` : ''}`
+                      : item.title}
+                    number={items.indexOf(item) + 1}
+                    onOpen={() => setPreviewItem(item)}
+                    onRemove={() => removePendingItem(item.id)}
+                    onRetouch={() => setRetouchItem(item)}
+                  />
                 ))}
               </div>
             )}
@@ -895,68 +897,59 @@ export const AddView: React.FC<AddViewProps> = ({
                   items.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="p-4 rounded-2xl border border-black/[0.08] bg-[#FAFAFA] space-y-3"
+                      className="space-y-3 rounded-2xl border border-black/[0.08] bg-[#FAFAFA] p-4"
                     >
-                      <div className="flex items-start gap-3">
-                        <img
-                          src={item.previewUrl}
-                          alt={item.title}
-                          className="w-16 h-16 rounded-xl object-cover border border-black/[0.08] shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[11px] font-medium text-[#737373] tabular-nums">
-                              Photo {idx + 1}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => removePendingItem(item.id)}
-                              className="text-xs text-[#737373] hover:text-red-600 transition-colors"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          <input
-                            type="text"
-                            value={item.title}
-                            onChange={(e) =>
-                              updatePendingItem(item.id, { title: e.target.value })
+                      <PendingPhotoCard
+                        imageUrl={item.previewUrl}
+                        title={item.title}
+                        number={idx + 1}
+                        onOpen={() => setPreviewItem(item)}
+                        onRemove={() => removePendingItem(item.id)}
+                        onRetouch={() => setRetouchItem(item)}
+                        onTitleChange={(title) =>
+                          updatePendingItem(item.id, { title })
+                        }
+                      />
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium text-[#0A0A0A]">
+                            Privacy
+                          </label>
+                          <CustomDropdown
+                            value={item.privacy}
+                            options={COMPACT_PHOTO_PRIVACY_OPTIONS}
+                            onChange={(value) =>
+                              updatePendingItem(item.id, {
+                                privacy: value as PhotoPrivacy,
+                              })
                             }
-                            placeholder="Photo name"
-                            className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-white border border-black/[0.08] focus:border-[#0A0A0A] outline-none text-base md:text-xs"
+                            ariaLabel={`Privacy for ${item.title}`}
+                            className="min-h-[40px] w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-xs"
                           />
                         </div>
-                      </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <CustomDropdown
-                          value={item.privacy}
-                          options={COMPACT_PHOTO_PRIVACY_OPTIONS}
-                          onChange={(value) =>
-                            updatePendingItem(item.id, {
-                              privacy: value as PhotoPrivacy,
-                            })
-                          }
-                          ariaLabel={`Privacy for ${item.title}`}
-                          className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-black/[0.08] text-xs"
-                        />
-
-                        <CustomDropdown
-                          value={item.collectionId}
-                          options={photoCollectionOptions}
-                          onChange={(value) =>
-                            updatePendingItem(item.id, { collectionId: value })
-                          }
-                          ariaLabel={`Collection for ${item.title}`}
-                          className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-black/[0.08] text-xs"
-                          onCreateNew={() =>
-                            setCollectionModalTarget({
-                              kind: 'photo',
-                              photoId: item.id,
-                            })
-                          }
-                          createNewLabel="Create new collection"
-                        />
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium text-[#0A0A0A]">
+                            Collection
+                          </label>
+                          <CustomDropdown
+                            value={item.collectionId}
+                            options={photoCollectionOptions}
+                            onChange={(value) =>
+                              updatePendingItem(item.id, { collectionId: value })
+                            }
+                            ariaLabel={`Collection for ${item.title}`}
+                            className="min-h-[40px] w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-xs"
+                            onCreateNew={() =>
+                              setCollectionModalTarget({
+                                kind: 'photo',
+                                photoId: item.id,
+                              })
+                            }
+                            createNewLabel="Create new collection"
+                          />
+                        </div>
 
                         <input
                           type="text"
@@ -1005,24 +998,42 @@ export const AddView: React.FC<AddViewProps> = ({
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={
-                submitting || validatingFiles || items.length === 0 || cooldownMs > 0
-              }
-              className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#0A0A0A] text-white text-sm font-medium hover:bg-black/85 transition-colors disabled:opacity-40"
-            >
-              {submitting
-                ? 'Uploading...'
-                : cooldownMs > 0
-                ? `Wait ${formatCooldownDuration(cooldownMs)}`
-                : `Upload ${items.length || ''} ${
-                    items.length === 1 ? 'Photo' : 'Photos'
-                  }`}
-            </button>
+            <div className="sticky bottom-2 z-20 -mx-2 rounded-2xl border border-black/[0.08] bg-white/95 p-2 shadow-lg backdrop-blur">
+              <button
+                type="submit"
+                disabled={
+                  submitting || validatingFiles || items.length === 0 || cooldownMs > 0
+                }
+                className="w-full min-h-[46px] rounded-xl bg-[#0A0A0A] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-black/85 disabled:opacity-40"
+              >
+                {submitting
+                  ? 'Uploading...'
+                  : cooldownMs > 0
+                  ? `Wait ${formatCooldownDuration(cooldownMs)}`
+                  : `Upload ${items.length || ''} ${
+                      items.length === 1 ? 'Photo' : 'Photos'
+                    }`}
+              </button>
+            </div>
           </form>
         )}
       </div>
+
+      {previewItem && (
+        <PhotoLightbox
+          imageUrl={previewItem.previewUrl}
+          title={previewItem.title}
+          onClose={() => setPreviewItem(null)}
+        />
+      )}
+      {retouchItem && (
+        <PhotoEditor
+          imageUrl={retouchItem.previewUrl}
+          fileName={retouchItem.file.name}
+          onClose={() => setRetouchItem(null)}
+          onSave={(file) => handleRetouchedItem(retouchItem, file)}
+        />
+      )}
 
       <RulesModal
         isOpen={rulesInfoOpen}

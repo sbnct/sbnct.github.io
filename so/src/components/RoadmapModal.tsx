@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 
-export const APP_VERSION = 'v1.05.1';
+export const APP_VERSION = 'v1.4.0';
 
 interface RoadmapRelease {
   version: string;
@@ -13,13 +13,22 @@ interface RoadmapRelease {
 
 const RELEASES: RoadmapRelease[] = [
   {
-    version: 'v1.05.1',
-    date: '9 Dec 2026',
+    version: 'v1.4.0',
+    date: '12 Dec 2026',
     latest: true,
+    items: [
+      'UX and UI improvements in photo upload',
+      'Basic photo redactor',
+      'Minor improvements',
+    ],
+  },
+  {
+    version: 'v1.3.1',
+    date: '9 Dec 2026',
     items: ['Just a quick fix :)'],
   },
   {
-    version: 'v1.05',
+    version: 'v1.3.0',
     date: '2 Dec 2026',
     items: [
       'Settings added (profile privacy and default tab)',
@@ -30,17 +39,16 @@ const RELEASES: RoadmapRelease[] = [
     ],
   },
   {
-    version: 'v1.04',
+    version: 'v1.2.1',
     date: '1 Dec 2026',
     items: [
       'Added a new badge (Early tester)',
       'Added bans for violating rules',
-      'Design optimisations',
       'Minor improvements',
     ],
   },
   {
-    version: 'v1.03',
+    version: 'v1.2.0',
     date: '28 Nov 2026',
     items: [
       'Design optimised',
@@ -49,7 +57,7 @@ const RELEASES: RoadmapRelease[] = [
     ],
   },
   {
-    version: 'v1.02',
+    version: 'v1.1.1',
     date: '25 Nov 2026',
     items: [
       'Added new privacy setting for photos and collections',
@@ -58,7 +66,7 @@ const RELEASES: RoadmapRelease[] = [
     ],
   },
   {
-    version: 'v1.01',
+    version: 'v1.1.0',
     date: '22 Nov 2026',
     items: [
       'Landing page improved',
@@ -68,7 +76,7 @@ const RELEASES: RoadmapRelease[] = [
     ],
   },
   {
-    version: 'v1.0',
+    version: 'v1.0.0',
     date: '19 Nov 2026',
     items: ['App released!'],
   },
