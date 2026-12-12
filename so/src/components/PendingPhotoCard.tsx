@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Trash2, WandSparkles } from 'lucide-react';
 
 interface PendingPhotoCardProps {
@@ -80,30 +80,40 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   imageUrl,
   title,
   onClose,
-}) => (
-  <div
-    className="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 p-4"
-    role="dialog"
-    aria-modal="true"
-    aria-label={`Full-screen preview of ${title}`}
-    onClick={(event) => {
-      event.stopPropagation();
-      onClose();
-    }}
-  >
-    <button
-      type="button"
-      onClick={onClose}
-      aria-label="Close full-screen photo"
-      className="absolute right-4 top-4 z-10 rounded-full bg-white/15 px-4 py-2 text-xs font-medium text-white hover:bg-white/25"
+}) => {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Full-screen preview of ${title}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
     >
-      Close
-    </button>
-    <img
-      src={imageUrl}
-      alt={title}
-      className="max-h-full max-w-full object-contain"
-      onClick={(event) => event.stopPropagation()}
-    />
-  </div>
-);
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close full-screen photo"
+        className="absolute right-4 top-4 z-10 rounded-full bg-white/15 px-4 py-2 text-xs font-medium text-white hover:bg-white/25"
+      >
+        Close
+      </button>
+      <img
+        src={imageUrl}
+        alt={title}
+        className="max-h-full max-w-full object-contain"
+        onClick={(event) => event.stopPropagation()}
+      />
+    </div>
+  );
+};
