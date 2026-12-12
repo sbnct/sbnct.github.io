@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowLeft,
   Ban,
@@ -164,6 +170,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [copiedColId, setCopiedColId] = useState<string | null>(null);
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
   const [photoMenuOpenId, setPhotoMenuOpenId] = useState<string | null>(null);
+  const [photoMenuPosition, setPhotoMenuPosition] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
+  const photoMenuAnchorRef = useRef<HTMLButtonElement | null>(null);
+  const photoMenuPopoverRef = useRef<HTMLDivElement | null>(null);
   const [retouchTarget, setRetouchTarget] = useState<Photo | null>(null);
   const [photoActionBusyId, setPhotoActionBusyId] = useState<string | null>(null);
   const [photoActionTarget, setPhotoActionTarget] = useState<Photo | null>(null);
@@ -473,6 +485,58 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   useEffect(() => {
     loadProfileData();
   }, [loadProfileData, refreshKey]);
+
+  useLayoutEffect(() => {
+    if (!photoMenuOpenId) {
+      setPhotoMenuPosition(null);
+      return;
+    }
+
+    const placeMenu = () => {
+      const anchor = photoMenuAnchorRef.current;
+      const popover = photoMenuPopoverRef.current;
+      if (!anchor || !popover) return;
+
+      const anchorRect = anchor.getBoundingClientRect();
+      const popoverRect = popover.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const photoIndex = publicPhotos.findIndex(
+        (photo) => photo.id === photoMenuOpenId
+      );
+      const mobile = viewportWidth < 640;
+      const preferRight = mobile
+        ? photoIndex % 2 === 0
+        : anchorRect.left + anchorRect.width / 2 < viewportWidth / 2;
+      const rightPosition = anchorRect.right + 8;
+      const leftPosition = anchorRect.left - popoverRect.width - 8;
+      const maxLeft = Math.max(8, viewportWidth - popoverRect.width - 8);
+      const left = Math.min(
+        Math.max(preferRight ? rightPosition : leftPosition, 8),
+        maxLeft
+      );
+      const spaceBelow = viewportHeight - anchorRect.bottom - 8;
+      const spaceAbove = anchorRect.top - 8;
+      const openAbove =
+        popoverRect.height > spaceBelow && spaceAbove > spaceBelow;
+      const top = openAbove
+        ? Math.max(8, anchorRect.top - popoverRect.height - 8)
+        : Math.min(
+            anchorRect.bottom + 8,
+            Math.max(8, viewportHeight - popoverRect.height - 8)
+          );
+
+      setPhotoMenuPosition({ left, top });
+    };
+
+    placeMenu();
+    window.addEventListener('resize', placeMenu);
+    window.addEventListener('scroll', placeMenu, true);
+    return () => {
+      window.removeEventListener('resize', placeMenu);
+      window.removeEventListener('scroll', placeMenu, true);
+    };
+  }, [photoMenuOpenId, publicPhotos]);
 
   useEffect(() => {
     if (
@@ -1581,20 +1645,38 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         type="button"
                         onClick={(event) => {
                           event.stopPropagation();
-                          setPhotoMenuOpenId(
-                            photoMenuOpenId === photo.id ? null : photo.id
-                          );
+                          const isOpen = photoMenuOpenId === photo.id;
+                          setPhotoMenuPosition(null);
+                          setPhotoMenuOpenId(isOpen ? null : photo.id);
                         }}
+                        ref={
+                          photoMenuOpenId === photo.id
+                            ? photoMenuAnchorRef
+                            : null
+                        }
                         aria-label={`Photo options for ${photo.title}`}
                         className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.08] bg-white/90 text-[#0A0A0A] shadow-sm backdrop-blur hover:bg-white"
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
                       {photoMenuOpenId === photo.id && (
-                        <div
-                          onClick={(event) => event.stopPropagation()}
-                          className="absolute right-2 top-12 z-20 w-52 rounded-2xl border border-black/[0.1] bg-white p-1.5 shadow-xl"
-                        >
+                        <ModalPortal>
+                          <div
+                            ref={photoMenuPopoverRef}
+                            onClick={(event) => event.stopPropagation()}
+                            role="group"
+                            aria-label={`Photo options for ${photo.title}`}
+                            style={{
+                              position: 'fixed',
+                              left: photoMenuPosition?.left ?? 8,
+                              top: photoMenuPosition?.top ?? 8,
+                              maxHeight: 'calc(100dvh - 16px)',
+                              visibility: photoMenuPosition
+                                ? 'visible'
+                                : 'hidden',
+                            }}
+                            className="z-[100] w-52 overflow-y-auto rounded-2xl border border-black/[0.1] bg-white p-1.5 shadow-xl"
+                          >
                           <button
                             type="button"
                             onClick={() => handleCopyProfilePhotoLink(photo)}
@@ -1688,7 +1770,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             <Pencil className="h-3.5 w-3.5" />
                             Manage in Gallery
                           </button>
-                        </div>
+                          </div>
+                        </ModalPortal>
                       )}
                     </>
                   )}

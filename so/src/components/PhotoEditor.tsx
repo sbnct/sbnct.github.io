@@ -90,7 +90,105 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function renderEditedImage(image: HTMLImageElement, edit: EditState): Promise<Blob> {
+const MAX_EDIT_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_EDIT_DIMENSION = 2048;
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, encoded] = dataUrl.split(',', 2);
+  if (!header || !encoded) throw new Error('Could not export the edited photo.');
+  const mimeType = header.match(/^data:([^;]+)/)?.[1] || 'image/jpeg';
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const fallbackToDataUrl = () => {
+      try {
+        resolve(dataUrlToBlob(canvas.toDataURL('image/jpeg', quality)));
+      } catch (error) {
+        reject(
+          error instanceof Error
+            ? error
+            : new Error('Could not export the edited photo.')
+        );
+      }
+    };
+
+    try {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else fallbackToDataUrl();
+      }, 'image/jpeg', quality);
+    } catch {
+      fallbackToDataUrl();
+    }
+  });
+}
+
+function applyPixelEffect(
+  context: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  effect: PhotoEffect
+): void {
+  if (effect === 'Original') return;
+
+  const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = imageData.data;
+  const settings = {
+    saturation:
+      effect.startsWith('Vivid') ? (effect === 'Vivid Cool' ? 1.45 : 1.55)
+      : effect.startsWith('Dramatic') ? (effect === 'Dramatic Warm' ? 0.9 : 0.85)
+      : 0,
+    contrast:
+      effect === 'Noir' ? 1.65
+      : effect === 'Silvertone' ? 1.2
+      : effect.startsWith('Dramatic') ? 1.4
+      : effect.startsWith('Vivid') ? 1.08
+      : 1,
+    brightness:
+      effect === 'Noir' ? 0.9 : effect === 'Silvertone' ? 1.08 : 1,
+    warmth:
+      effect.endsWith('Warm') ? 9
+      : effect.endsWith('Cool') ? -8
+      : 0,
+  };
+  const clampChannel = (value: number) => Math.min(255, Math.max(0, value));
+
+  for (let index = 0; index < pixels.length; index += 4) {
+    const red = pixels[index];
+    const green = pixels[index + 1];
+    const blue = pixels[index + 2];
+    const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+    const saturatedRed = luminance + (red - luminance) * settings.saturation;
+    const saturatedGreen = luminance + (green - luminance) * settings.saturation;
+    const saturatedBlue = luminance + (blue - luminance) * settings.saturation;
+    pixels[index] = clampChannel(
+      (saturatedRed - 128) * settings.contrast +
+        128 +
+        settings.warmth +
+        (effect === 'Vivid Cool' || effect === 'Dramatic Cool' ? -2 : 0)
+    ) * settings.brightness;
+    pixels[index + 1] = clampChannel(
+      (saturatedGreen - 128) * settings.contrast +
+        128 +
+        (effect.endsWith('Warm') || effect.endsWith('Cool') ? 1 : 0)
+    ) * settings.brightness;
+    pixels[index + 2] = clampChannel(
+      (saturatedBlue - 128) * settings.contrast +
+        128 -
+        settings.warmth
+    ) * settings.brightness;
+  }
+
+  context.putImageData(imageData, 0, 0);
+}
+
+async function renderEditedImage(image: HTMLImageElement, edit: EditState): Promise<Blob> {
   const sx = edit.crop.x * image.width;
   const sy = edit.crop.y * image.height;
   const sw = edit.crop.width * image.width;
@@ -100,30 +198,30 @@ function renderEditedImage(image: HTMLImageElement, edit: EditState): Promise<Bl
     Math.abs(sw * Math.cos(radians)) + Math.abs(sh * Math.sin(radians));
   const rotatedHeight =
     Math.abs(sw * Math.sin(radians)) + Math.abs(sh * Math.cos(radians));
-  const outputScale = Math.min(1, 4096 / Math.max(rotatedWidth, rotatedHeight));
+  const outputScale = Math.min(
+    1,
+    MAX_EDIT_DIMENSION / Math.max(rotatedWidth, rotatedHeight)
+  );
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(rotatedWidth * outputScale));
   canvas.height = Math.max(1, Math.round(rotatedHeight * outputScale));
   const context = canvas.getContext('2d');
   if (!context) return Promise.reject(new Error('Could not prepare the edited photo.'));
 
-  context.filter =
-    EFFECTS.find((option) => option.name === edit.effect)?.filter || 'none';
+  context.fillStyle = '#000';
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.translate(canvas.width / 2, canvas.height / 2);
   context.rotate(radians);
   context.scale(outputScale, outputScale);
   context.drawImage(image, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+  applyPixelEffect(context, canvas, edit.effect);
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) =>
-        blob
-          ? resolve(blob)
-          : reject(new Error('Could not export the edited photo.')),
-      'image/jpeg',
-      0.94
-    );
-  });
+  for (const quality of [0.9, 0.82, 0.74, 0.66]) {
+    const blob = await canvasToBlob(canvas, quality);
+    if (blob.size <= MAX_EDIT_FILE_SIZE) return blob;
+  }
+
+  throw new Error('This photo is still too large to save after compression.');
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -321,7 +419,7 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
     try {
       const image = await loadImage(imageUrl);
       const blob = await renderEditedImage(image, edit);
-      if (blob.size > 10 * 1024 * 1024) {
+      if (blob.size > MAX_EDIT_FILE_SIZE) {
         throw new Error('Edited photo must be smaller than 10 MB.');
       }
       const baseName = fileName.replace(/\.[^/.]+$/, '') || 'photo';
