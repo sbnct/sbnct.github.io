@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Crop, RotateCcw, WandSparkles, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Crop,
+  Redo2,
+  RotateCcw,
+  Undo2,
+  WandSparkles,
+  X,
+} from 'lucide-react';
 
 export type PhotoEffect =
   | 'Original'
@@ -26,12 +34,36 @@ const EFFECTS: { name: PhotoEffect; filter: string }[] = [
   { name: 'Noir', filter: 'grayscale(1) contrast(1.65) brightness(0.9)' },
 ];
 
-const ASPECT_RATIOS = [
-  { label: 'Original', value: 'original' },
-  { label: '1:1', value: '1/1' },
-  { label: '4:3', value: '4/3' },
-  { label: '16:9', value: '16/9' },
-];
+const CROP_PRESETS = [
+  { label: 'Free', ratio: null },
+  { label: 'Original', ratio: 'original' },
+  { label: '1:1', ratio: 1 },
+  { label: '4:3', ratio: 4 / 3 },
+  { label: '16:9', ratio: 16 / 9 },
+] as const;
+
+interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface EditState {
+  effect: PhotoEffect;
+  rotation: number;
+  crop: CropRect;
+}
+
+interface CropDrag {
+  handle: string;
+  startX: number;
+  startY: number;
+  frameWidth: number;
+  frameHeight: number;
+  sourceRatio: number;
+  startState: EditState;
+}
 
 interface PhotoEditorProps {
   imageUrl: string;
@@ -39,6 +71,14 @@ interface PhotoEditorProps {
   onClose: () => void;
   onSave: (file: File) => Promise<void> | void;
 }
+
+const INITIAL_CROP: CropRect = { x: 0, y: 0, width: 1, height: 1 };
+const INITIAL_EDIT: EditState = {
+  effect: 'Original',
+  rotation: 0,
+  crop: INITIAL_CROP,
+};
+const MIN_CROP_SIZE = 0.16;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -50,46 +90,44 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function renderEditedImage(
-  image: HTMLImageElement,
-  filter: string,
-  rotation: number,
-  aspectRatio: string
-): Promise<Blob> {
-  const radians = (rotation * Math.PI) / 180;
+function renderEditedImage(image: HTMLImageElement, edit: EditState): Promise<Blob> {
+  const sx = edit.crop.x * image.width;
+  const sy = edit.crop.y * image.height;
+  const sw = edit.crop.width * image.width;
+  const sh = edit.crop.height * image.height;
+  const radians = (edit.rotation * Math.PI) / 180;
   const rotatedWidth =
-    Math.abs(image.width * Math.cos(radians)) +
-    Math.abs(image.height * Math.sin(radians));
+    Math.abs(sw * Math.cos(radians)) + Math.abs(sh * Math.sin(radians));
   const rotatedHeight =
-    Math.abs(image.width * Math.sin(radians)) +
-    Math.abs(image.height * Math.cos(radians));
-  const ratio =
-    aspectRatio === 'original'
-      ? image.width / image.height
-      : aspectRatio.split('/').map(Number).reduce((a, b) => a / b);
-  const canvasWidth = Math.min(rotatedWidth, rotatedHeight * ratio);
-  const canvasHeight = canvasWidth / ratio;
-  const scale = Math.max(canvasWidth / rotatedWidth, canvasHeight / rotatedHeight);
-  const outputScale = Math.min(1, 4096 / Math.max(canvasWidth, canvasHeight));
+    Math.abs(sw * Math.sin(radians)) + Math.abs(sh * Math.cos(radians));
+  const outputScale = Math.min(1, 4096 / Math.max(rotatedWidth, rotatedHeight));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(canvasWidth * outputScale));
-  canvas.height = Math.max(1, Math.round(canvasHeight * outputScale));
+  canvas.width = Math.max(1, Math.round(rotatedWidth * outputScale));
+  canvas.height = Math.max(1, Math.round(rotatedHeight * outputScale));
   const context = canvas.getContext('2d');
   if (!context) return Promise.reject(new Error('Could not prepare the edited photo.'));
 
-  context.filter = filter;
+  context.filter =
+    EFFECTS.find((option) => option.name === edit.effect)?.filter || 'none';
   context.translate(canvas.width / 2, canvas.height / 2);
   context.rotate(radians);
-  context.scale(scale * outputScale, scale * outputScale);
-  context.drawImage(image, -image.width / 2, -image.height / 2);
+  context.scale(outputScale, outputScale);
+  context.drawImage(image, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Could not export the edited photo.'))),
+      (blob) =>
+        blob
+          ? resolve(blob)
+          : reject(new Error('Could not export the edited photo.')),
       'image/jpeg',
       0.94
     );
   });
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
 export const PhotoEditor: React.FC<PhotoEditorProps> = ({
@@ -98,36 +136,191 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
   onClose,
   onSave,
 }) => {
-  const [effect, setEffect] = useState<PhotoEffect>('Original');
-  const [rotation, setRotation] = useState(0);
-  const [aspectRatio, setAspectRatio] = useState('original');
+  const [edit, setEdit] = useState<EditState>(INITIAL_EDIT);
+  const [undoStack, setUndoStack] = useState<EditState[]>([]);
+  const [redoStack, setRedoStack] = useState<EditState[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sourceRatio, setSourceRatio] = useState(1);
+  const cropFrameRef = useRef<HTMLDivElement>(null);
+  const cropDragRef = useRef<CropDrag | null>(null);
+  const rotationStartRef = useRef<EditState | null>(null);
   const selectedFilter = useMemo(
-    () => EFFECTS.find((option) => option.name === effect)?.filter || 'none',
-    [effect]
+    () => EFFECTS.find((option) => option.name === edit.effect)?.filter || 'none',
+    [edit.effect]
   );
-  const ratio = useMemo(() => {
-    if (aspectRatio === 'original') return sourceRatio;
-    const [width, height] = aspectRatio.split('/').map(Number);
-    return width / height;
-  }, [aspectRatio, sourceRatio]);
+  const rotatedImageBounds = useMemo(() => {
+    const radians = (edit.rotation * Math.PI) / 180;
+    const width =
+      Math.abs(sourceRatio * Math.cos(radians)) + Math.abs(Math.sin(radians));
+    const height =
+      Math.abs(sourceRatio * Math.sin(radians)) + Math.abs(Math.cos(radians));
+    return { width, height, ratio: height > 0 ? width / height : sourceRatio };
+  }, [edit.rotation, sourceRatio]);
+
+  const applyEdit = (nextEdit: EditState) => {
+    setUndoStack((previous) => [...previous.slice(-29), edit]);
+    setRedoStack([]);
+    setEdit(nextEdit);
+  };
+
+  const handleUndo = () => {
+    const prior = undoStack[undoStack.length - 1];
+    if (!prior) return;
+    setUndoStack(undoStack.slice(0, -1));
+    setRedoStack([...redoStack, edit]);
+    setEdit(prior);
+  };
+
+  const handleRedo = () => {
+    const next = redoStack[redoStack.length - 1];
+    if (!next) return;
+    setRedoStack(redoStack.slice(0, -1));
+    setUndoStack([...undoStack.slice(-29), edit]);
+    setEdit(next);
+  };
+
+  const handleRevert = () => applyEdit(INITIAL_EDIT);
+
+  const startRotation = () => {
+    if (!rotationStartRef.current) rotationStartRef.current = edit;
+  };
+
+  const changeRotation = (rotation: number) => {
+    startRotation();
+    setEdit((current) => ({ ...current, rotation }));
+  };
+
+  const finishRotation = () => {
+    const startingEdit = rotationStartRef.current;
+    rotationStartRef.current = null;
+    if (!startingEdit || startingEdit.rotation === edit.rotation) return;
+    setUndoStack((previous) => [...previous.slice(-29), startingEdit]);
+    setRedoStack([]);
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !saving) onClose();
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) handleRedo();
+        else handleUndo();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, saving]);
+  }, [edit, handleRedo, handleUndo, onClose, redoStack, saving, undoStack]);
+
+  const setCropPreset = (preset: (typeof CROP_PRESETS)[number]) => {
+    if (preset.ratio === null) {
+      applyEdit({ ...edit, crop: INITIAL_CROP });
+      return;
+    }
+
+    const targetRatio =
+      preset.ratio === 'original' ? sourceRatio : preset.ratio;
+    const width = Math.min(1, targetRatio / sourceRatio);
+    const height = Math.min(1, sourceRatio / targetRatio);
+    applyEdit({
+      ...edit,
+      crop: {
+        x: (1 - width) / 2,
+        y: (1 - height) / 2,
+        width,
+        height,
+      },
+    });
+  };
+
+  const beginCropDrag = (
+    event: React.PointerEvent<Element>,
+    handle: string
+  ) => {
+    event.preventDefault();
+    const bounds = cropFrameRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    cropFrameRef.current?.setPointerCapture(event.pointerId);
+    cropDragRef.current = {
+      handle,
+      startX: event.clientX,
+      startY: event.clientY,
+      frameWidth: bounds.width,
+      frameHeight: bounds.height,
+      sourceRatio,
+      startState: edit,
+    };
+  };
+
+  const moveCrop = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = cropDragRef.current;
+    if (!drag) return;
+    const radians = (drag.startState.rotation * Math.PI) / 180;
+    const visualDx = event.clientX - drag.startX;
+    const visualDy = event.clientY - drag.startY;
+    const sourceDx =
+      visualDx * Math.cos(radians) + visualDy * Math.sin(radians);
+    const sourceDy =
+      -visualDx * Math.sin(radians) + visualDy * Math.cos(radians);
+    const sourceWidth =
+      (drag.frameWidth * drag.sourceRatio) / rotatedImageBounds.width;
+    const sourceHeight = drag.frameHeight / rotatedImageBounds.height;
+    const dx = sourceDx / sourceWidth;
+    const dy = sourceDy / sourceHeight;
+    const initial = drag.startState.crop;
+    let next = { ...initial };
+
+    if (drag.handle === 'move') {
+      next.x = clamp(initial.x + dx, 0, 1 - initial.width);
+      next.y = clamp(initial.y + dy, 0, 1 - initial.height);
+    } else {
+      if (drag.handle.includes('w')) {
+        const x = clamp(initial.x + dx, 0, initial.x + initial.width - MIN_CROP_SIZE);
+        next.width = initial.width + initial.x - x;
+        next.x = x;
+      }
+      if (drag.handle.includes('e')) {
+        next.width = clamp(initial.width + dx, MIN_CROP_SIZE, 1 - initial.x);
+      }
+      if (drag.handle.includes('n')) {
+        const y = clamp(initial.y + dy, 0, initial.y + initial.height - MIN_CROP_SIZE);
+        next.height = initial.height + initial.y - y;
+        next.y = y;
+      }
+      if (drag.handle.includes('s')) {
+        next.height = clamp(initial.height + dy, MIN_CROP_SIZE, 1 - initial.y);
+      }
+    }
+
+    setEdit({ ...drag.startState, crop: next });
+  };
+
+  const finishCropDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = cropDragRef.current;
+    if (!drag) return;
+    cropDragRef.current = null;
+    if (cropFrameRef.current?.hasPointerCapture(event.pointerId)) {
+      cropFrameRef.current.releasePointerCapture(event.pointerId);
+    }
+    const previousCrop = drag.startState.crop;
+    if (
+      edit.crop.x === previousCrop.x &&
+      edit.crop.y === previousCrop.y &&
+      edit.crop.width === previousCrop.width &&
+      edit.crop.height === previousCrop.height
+    ) {
+      return;
+    }
+    setUndoStack((previous) => [...previous.slice(-29), drag.startState]);
+    setRedoStack([]);
+  };
 
   const handleSave = async () => {
     setSaving(true);
     setError(null);
     try {
       const image = await loadImage(imageUrl);
-      const blob = await renderEditedImage(image, selectedFilter, rotation, aspectRatio);
+      const blob = await renderEditedImage(image, edit);
       if (blob.size > 10 * 1024 * 1024) {
         throw new Error('Edited photo must be smaller than 10 MB.');
       }
@@ -150,30 +343,70 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
       aria-label="Photo editor"
       onClick={(event) => event.stopPropagation()}
     >
-      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 border-b border-white/10">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:flex-nowrap sm:px-6 sm:py-3">
         <div className="flex items-center gap-2">
           <WandSparkles className="h-4 w-4" />
           <h2 className="text-sm font-semibold">Retouch</h2>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={saving}
-          aria-label="Close photo editor"
-          className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-50"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleRevert}
+            disabled={saving}
+            aria-label="Revert all edits"
+            title="Revert all edits"
+            className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs hover:bg-white/10 disabled:opacity-40 sm:px-3"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>Revert</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={undoStack.length === 0 || saving}
+            aria-label="Undo"
+            title="Undo"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs hover:bg-white/10 disabled:opacity-35"
+          >
+            <Undo2 className="h-4 w-4" />
+            <span>Undo</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={redoStack.length === 0 || saving}
+            aria-label="Redo"
+            title="Redo"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs hover:bg-white/10 disabled:opacity-35"
+          >
+            <Redo2 className="h-4 w-4" />
+            <span>Redo</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close photo editor"
+            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-50"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4">
+      <main className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3 sm:p-4">
         <div
-          className="relative flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl bg-black"
+          ref={cropFrameRef}
+          className="relative overflow-hidden rounded-xl bg-black"
           style={{
-            aspectRatio: String(ratio),
-            width: `min(90vw, ${72 * ratio}vh)`,
-            height: `min(72vh, ${(90 / ratio).toFixed(2)}vw)`,
+            aspectRatio: String(rotatedImageBounds.ratio),
+            width: `min(90vw, ${42 * rotatedImageBounds.ratio}vh)`,
+            height: `min(42vh, ${(90 / rotatedImageBounds.ratio).toFixed(2)}vw)`,
+            touchAction: 'none',
           }}
+          onPointerMove={moveCrop}
+          onPointerUp={finishCropDrag}
+          onPointerCancel={finishCropDrag}
         >
           <img
             src={imageUrl}
@@ -182,16 +415,53 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
               const { naturalWidth, naturalHeight } = event.currentTarget;
               if (naturalHeight > 0) setSourceRatio(naturalWidth / naturalHeight);
             }}
-            className="h-full w-full object-cover transition-transform duration-200"
+            className="absolute left-1/2 top-1/2 object-fill transition-transform duration-200"
             style={{
               filter: selectedFilter,
-              transform: `rotate(${rotation}deg)`,
+              width: `${(sourceRatio / rotatedImageBounds.width) * 100}%`,
+              height: `${(1 / rotatedImageBounds.height) * 100}%`,
+              transform: `translate(-50%, -50%) rotate(${edit.rotation}deg)`,
             }}
           />
+          <div
+            className="absolute left-1/2 top-1/2"
+            style={{
+              width: `${(sourceRatio / rotatedImageBounds.width) * 100}%`,
+              height: `${(1 / rotatedImageBounds.height) * 100}%`,
+              transform: `translate(-50%, -50%) rotate(${edit.rotation}deg)`,
+            }}
+          >
+            <div
+              className="absolute cursor-move border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
+              style={{
+                left: `${edit.crop.x * 100}%`,
+                top: `${edit.crop.y * 100}%`,
+                width: `${edit.crop.width * 100}%`,
+                height: `${edit.crop.height * 100}%`,
+                touchAction: 'none',
+              }}
+              onPointerDown={(event) => beginCropDrag(event, 'move')}
+            >
+              {(['nw', 'ne', 'sw', 'se'] as const).map((handle) => (
+                <button
+                  key={handle}
+                  type="button"
+                  aria-label={`Resize crop ${handle}`}
+                  onPointerDown={(event) => {
+                    event.stopPropagation();
+                    beginCropDrag(event, handle);
+                  }}
+                  className={`absolute z-10 h-7 w-7 rounded-sm border-2 border-black bg-white shadow sm:h-6 sm:w-6 ${
+                    handle.includes('n') ? 'top-0' : 'bottom-0'
+                  } ${handle.includes('w') ? 'left-0' : 'right-0'}`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </main>
 
-      <section className="max-h-[42vh] shrink-0 space-y-4 overflow-y-auto border-t border-white/10 bg-[#181818] px-4 py-4 sm:px-6">
+      <section className="max-h-[45vh] shrink-0 space-y-3 overflow-y-auto border-t border-white/10 bg-[#181818] px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-h-[42vh] sm:space-y-4 sm:px-6 sm:py-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-medium">
             <WandSparkles className="h-3.5 w-3.5" />
@@ -202,10 +472,10 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
               <button
                 key={option.name}
                 type="button"
-                aria-pressed={effect === option.name}
-                onClick={() => setEffect(option.name)}
-                className={`shrink-0 rounded-xl border px-3 py-2 text-xs transition-colors ${
-                  effect === option.name
+                aria-pressed={edit.effect === option.name}
+                onClick={() => applyEdit({ ...edit, effect: option.name })}
+                className={`min-h-10 shrink-0 rounded-xl border px-3 py-2 text-xs transition-colors ${
+                  edit.effect === option.name
                     ? 'border-white bg-white text-black'
                     : 'border-white/15 hover:bg-white/10'
                 }`}
@@ -216,42 +486,45 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-medium">
               <Crop className="h-3.5 w-3.5" />
-              Crop
+              Crop · drag inside to move, corners to resize
             </div>
-            <div className="flex flex-wrap gap-2">
-              {ASPECT_RATIOS.map((ratio) => (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {CROP_PRESETS.map((preset) => (
                 <button
-                  key={ratio.value}
+                  key={preset.label}
                   type="button"
-                  aria-pressed={aspectRatio === ratio.value}
-                  onClick={() => setAspectRatio(ratio.value)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs ${
-                    aspectRatio === ratio.value
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/15 hover:bg-white/10'
-                  }`}
+                  onClick={() => setCropPreset(preset)}
+                  className="min-h-10 shrink-0 rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10"
                 >
-                  {ratio.label}
+                  {preset.label}
                 </button>
               ))}
             </div>
           </div>
           <label className="block">
-            <span className="mb-2 flex items-center gap-2 text-xs font-medium">
-              <RotateCcw className="h-3.5 w-3.5" />
-              Straighten: {rotation}°
+            <span className="mb-2 flex items-center justify-between gap-2 text-xs font-medium">
+              <span className="flex items-center gap-2">
+                <RotateCcw className="h-3.5 w-3.5" />
+                Straighten
+              </span>
+              <span className="tabular-nums">{edit.rotation}°</span>
             </span>
             <input
               type="range"
               min="-45"
               max="45"
-              value={rotation}
-              onChange={(event) => setRotation(Number(event.target.value))}
-              className="w-full accent-white"
+              value={edit.rotation}
+              onPointerDown={startRotation}
+              onPointerUp={finishRotation}
+              onPointerCancel={finishRotation}
+              onKeyDown={startRotation}
+              onKeyUp={finishRotation}
+              onChange={(event) => changeRotation(Number(event.target.value))}
+              className="min-h-10 w-full accent-white"
             />
           </label>
         </div>
@@ -263,10 +536,10 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-black hover:bg-white/90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-black hover:bg-white/90 disabled:opacity-50"
           >
             <Check className="h-4 w-4" />
-            {saving ? 'Saving…' : 'Save edit'}
+            {saving ? 'Saving...' : 'Save edit'}
           </button>
         </div>
       </section>
