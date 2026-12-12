@@ -55,6 +55,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             { data: earlyTester },
             { data: secondEarlyTester },
             { data: thirdEarlyTester },
+            { data: fourthEarlyTester },
             { data: latestUser },
             { data: allUsersRows },
             { data: recentPhotos },
@@ -83,6 +84,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .from('profiles')
               .select('*')
               .ilike('username', 'wonten.memory')
+              .maybeSingle(),
+            supabase
+              .from('profiles')
+              .select('*')
+              .ilike('username', 'alexis')
               .maybeSingle(),
             supabase
               .from('profile_directory')
@@ -118,6 +124,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               earlyTester,
               secondEarlyTester,
               thirdEarlyTester,
+              fourthEarlyTester,
             ].filter(Boolean) as Profile[]
           );
 
@@ -128,6 +135,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             earlyTester,
             secondEarlyTester,
             thirdEarlyTester,
+            fourthEarlyTester,
           ]) {
             if (featuredUser) combinedUsers.push(featuredUser as Profile);
           }
@@ -432,9 +440,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                                 ? '#2 Early Tester'
                                 : u.username.toLowerCase() === 'wonten.memory'
                                   ? '#3 Early Tester'
-                                : u.username.toLowerCase() === 'w1nterxd'
-                                  ? 'Windows app developer & Tester'
-                                  : 'CEO and Founder'}
+                                  : u.username.toLowerCase() === 'alexis'
+                                    ? '#4 Early Tester'
+                                    : u.username.toLowerCase() === 'w1nterxd'
+                                      ? 'Windows app developer & Tester'
+                                      : 'CEO and Founder'}
                           </p>
                         </div>
                       </div>

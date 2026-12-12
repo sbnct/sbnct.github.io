@@ -3,7 +3,12 @@ import { Ban, Bot, Handshake, X } from 'lucide-react';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 
 const BOT_USERNAMES = new Set(['lee', 'chak', 'odek']);
-const EARLY_TESTER_USERNAMES = new Set(['rolee', 'julestine', 'wonten.memory']);
+const EARLY_TESTER_USERNAMES = new Set([
+  'rolee',
+  'julestine',
+  'wonten.memory',
+  'alexis',
+]);
 
 export function isBotUsername(username?: string | null): boolean {
   return BOT_USERNAMES.has((username || '').trim().toLowerCase());
