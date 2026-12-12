@@ -100,7 +100,11 @@ const DEFAULT_TAB_OPTIONS: { value: NavTab; label: string }[] = [
   { value: 'gallery', label: 'Gallery' },
   { value: 'profile', label: 'Profile' },
 ];
-import { ModalPortal, useModalPresence } from './ModalPortal';
+import {
+  ModalPortal,
+  useModalPresence,
+  useModalPresenceValue,
+} from './ModalPortal';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import {
   AchievementStatus,
@@ -170,6 +174,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [copiedColId, setCopiedColId] = useState<string | null>(null);
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
   const [photoMenuOpenId, setPhotoMenuOpenId] = useState<string | null>(null);
+  const photoMenuPresence = useModalPresenceValue(photoMenuOpenId, 160);
   const [photoMenuPosition, setPhotoMenuPosition] = useState<{
     left: number;
     top: number;
@@ -487,7 +492,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [loadProfileData, refreshKey]);
 
   useLayoutEffect(() => {
-    if (!photoMenuOpenId) {
+    const visiblePhotoMenuId = photoMenuPresence.value;
+    if (!visiblePhotoMenuId) {
       setPhotoMenuPosition(null);
       return;
     }
@@ -502,7 +508,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
       const photoIndex = publicPhotos.findIndex(
-        (photo) => photo.id === photoMenuOpenId
+        (photo) => photo.id === visiblePhotoMenuId
       );
       const mobile = viewportWidth < 640;
       const preferRight = mobile
@@ -536,7 +542,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       window.removeEventListener('resize', placeMenu);
       window.removeEventListener('scroll', placeMenu, true);
     };
-  }, [photoMenuOpenId, publicPhotos]);
+  }, [photoMenuPresence.value, publicPhotos]);
 
   useEffect(() => {
     if (
@@ -1650,7 +1656,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           setPhotoMenuOpenId(isOpen ? null : photo.id);
                         }}
                         ref={
-                          photoMenuOpenId === photo.id
+                          photoMenuPresence.value === photo.id
                             ? photoMenuAnchorRef
                             : null
                         }
@@ -1659,24 +1665,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
-                      {photoMenuOpenId === photo.id && (
+                      {photoMenuPresence.value === photo.id && (
                         <ModalPortal>
-                          <div
-                            ref={photoMenuPopoverRef}
-                            onClick={(event) => event.stopPropagation()}
-                            role="group"
-                            aria-label={`Photo options for ${photo.title}`}
-                            style={{
-                              position: 'fixed',
-                              left: photoMenuPosition?.left ?? 8,
-                              top: photoMenuPosition?.top ?? 8,
-                              maxHeight: 'calc(100dvh - 16px)',
-                              visibility: photoMenuPosition
-                                ? 'visible'
-                                : 'hidden',
-                            }}
-                            className="z-[100] w-52 overflow-y-auto rounded-2xl border border-black/[0.1] bg-white p-1.5 shadow-xl"
-                          >
+                          <>
+                            <div
+                              aria-hidden="true"
+                              onPointerDown={() => setPhotoMenuOpenId(null)}
+                              className="fixed inset-0 z-[99] bg-transparent"
+                            />
+                            <div
+                              ref={photoMenuPopoverRef}
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onClick={(event) => event.stopPropagation()}
+                              role="group"
+                              aria-label={`Photo options for ${photo.title}`}
+                              style={{
+                                position: 'fixed',
+                                left: photoMenuPosition?.left ?? 8,
+                                top: photoMenuPosition?.top ?? 8,
+                                maxHeight: 'calc(100dvh - 16px)',
+                                visibility: photoMenuPosition
+                                  ? 'visible'
+                                  : 'hidden',
+                              }}
+                              className={`z-[100] w-52 overflow-y-auto rounded-2xl border border-black/[0.1] bg-white p-1.5 shadow-xl ${
+                                photoMenuPresence.isClosing
+                                  ? 'pointer-events-none animate-popover-out'
+                                  : 'animate-popover-in'
+                              }`}
+                            >
                           <button
                             type="button"
                             onClick={() => handleCopyProfilePhotoLink(photo)}
@@ -1770,7 +1787,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             <Pencil className="h-3.5 w-3.5" />
                             Manage in Gallery
                           </button>
-                          </div>
+                            </div>
+                          </>
                         </ModalPortal>
                       )}
                     </>

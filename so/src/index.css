@@ -194,6 +194,13 @@ html.dark-theme .online-status-indicator {
   }
 }
 
+@keyframes popoverOut {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-3px);
+  }
+}
+
 @keyframes tabPanelIn {
   from {
     opacity: 0;
@@ -249,6 +256,10 @@ html.dark-theme .online-status-indicator {
   animation: popoverIn 160ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
+.animate-popover-out {
+  animation: popoverOut 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
 .animate-tab-panel {
   animation: tabPanelIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -263,6 +274,7 @@ html.dark-theme .online-status-indicator {
   .animate-cinema-in,
   .cinema-modal,
   .animate-popover-in,
+  .animate-popover-out,
   .animate-tab-panel {
     animation: none;
   }
