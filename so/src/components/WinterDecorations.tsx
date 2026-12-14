@@ -62,7 +62,7 @@ export const WinterWelcomeModal: React.FC<WinterWelcomeModalProps> = ({
             <Sparkles className="h-5 w-5" />
           </div>
           <h2 className="pr-8 text-lg font-semibold tracking-tight text-[#0A0A0A]">
-            Merry Xmas!
+            Merry Christmas!
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[#525252]">
             You can choose winter decorations for your profile.
@@ -270,13 +270,13 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
 
           <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
             <section
-              className="relative isolate overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 via-white to-rose-50 p-4"
+              className="winter-decoration-preview relative isolate overflow-hidden rounded-2xl border border-sky-200 bg-gradient-to-br from-slate-100 via-slate-50 to-sky-100 p-4"
               aria-label="Profile preview"
             >
               {draft.snow && (
                 <WinterSnowfall opacity={draft.snowOpacity} />
               )}
-              <div className="relative z-10 flex items-center gap-3" style={previewStyle}>
+              <div className="relative z-10 flex items-center gap-3">
                 <WinterAvatar
                   avatarUrl={profile.avatar_url}
                   name={profile.name}
@@ -284,7 +284,10 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
                   size="preview"
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#0A0A0A]">
+                  <p
+                    className="truncate text-sm font-semibold text-[#0A0A0A]"
+                    style={previewStyle}
+                  >
                     {profile.name}
                   </p>
                   <p className="truncate text-xs text-[#737373]">@{profile.username}</p>

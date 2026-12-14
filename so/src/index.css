@@ -78,6 +78,69 @@ html.dark-theme [class~="text-gray-600"] {
   color: #b3b3b3 !important;
 }
 
+html.dark-theme :is(.winter-profile-header, .winter-decoration-preview) {
+  color: #0a0a0a;
+}
+
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="text-[#0A0A0A]"],
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="text-[#0a0a0a]"],
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="text-black"] {
+  color: #0a0a0a !important;
+}
+
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="text-[#404040]"],
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="text-[#525252]"],
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="text-[#737373]"] {
+  color: #525252 !important;
+}
+
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="hover:text-[#0A0A0A]"]:hover,
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="hover:text-[#0a0a0a]"]:hover,
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="hover:text-black"]:hover {
+  color: #0a0a0a !important;
+}
+
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="bg-white"],
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="bg-white/95"] {
+  background-color: #ffffff !important;
+}
+
+html.dark-theme
+  :is(.winter-profile-header, .winter-decoration-preview)
+  [class~="hover:bg-[#F5F5F7]"]:hover {
+  background-color: #e5e7eb !important;
+}
+
+html.dark-theme .winter-decoration-title {
+  color: #0a0a0a !important;
+}
+
+html.dark-theme .winter-decoration-subtitle {
+  color: #525252 !important;
+}
+
 html.dark-theme [class*="border-black/"],
 html.dark-theme [class*="divide-black/"] {
   border-color: rgb(255 255 255 / 12%) !important;
@@ -85,6 +148,10 @@ html.dark-theme [class*="divide-black/"] {
 
 html.dark-theme [class~="border-[#0A0A0A]"] {
   border-color: rgb(255 255 255 / 24%) !important;
+}
+
+html.dark-theme .winter-profile-header {
+  border-color: rgb(0 0 0 / 8%) !important;
 }
 
 html.dark-theme [class~="focus:bg-white"]:focus,

@@ -31,7 +31,11 @@ export type WinterProfileFont =
   | 'Edu VIC WA NT Hand'
   | 'Bitcount Grid Double'
   | 'Shizuru'
-  | 'Do Hyeon';
+  | 'Do Hyeon'
+  | 'Bungee'
+  | 'Orbitron'
+  | 'Righteous'
+  | 'Caveat';
 
 export interface WinterProfileDecorations {
   santaHat: boolean;

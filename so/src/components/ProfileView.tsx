@@ -294,6 +294,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     : DEFAULT_WINTER_PROFILE_DECORATIONS;
   const showWinterSnow = winterDecorations.snow;
   const showWinterHat = winterDecorations.santaHat;
+  const hasWinterDecoration =
+    showWinterSnow || showWinterHat || Boolean(winterDecorations.font);
   const profileFontStyle = winterDecorations.font
     ? { fontFamily: `"${winterDecorations.font}", sans-serif` }
     : undefined;
@@ -1367,10 +1369,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     isSubscribed;
 
   return (
-    <div
-      className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10"
-      style={!settingsOpen ? profileFontStyle : undefined}
-    >
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {settingsOpen && isOwnProfile ? (
         <section className="max-w-2xl mx-auto space-y-6 animate-tab-panel">
           <div className="flex items-center gap-3">
@@ -1465,10 +1464,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="flex items-center gap-3">
                   <Snowflake className="h-4 w-4 shrink-0 text-sky-700" />
                   <span>
-                    <span className="block text-sm font-medium text-[#0A0A0A]">
+                    <span className="winter-decoration-title block text-sm font-medium text-[#0A0A0A]">
                       Decorations
                     </span>
-                    <span className="mt-0.5 block text-xs text-[#737373]">
+                    <span className="winter-decoration-subtitle mt-0.5 block text-xs text-[#737373]">
                       {WINTER_DECORATIONS_LIMIT_LABEL}
                     </span>
                   </span>
@@ -1521,8 +1520,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Profile Header */}
       <div
         className={`relative isolate flex flex-col justify-between gap-6 border-b border-black/[0.08] pb-8 sm:flex-row sm:items-start ${
-          showWinterSnow
-            ? 'rounded-3xl bg-gradient-to-br from-sky-50/60 via-white/80 to-rose-50/50 p-3 sm:p-4'
+          hasWinterDecoration
+            ? 'winter-profile-header rounded-3xl bg-gradient-to-br from-slate-100 via-slate-50 to-sky-100 p-3 sm:p-4'
             : ''
         }`}
       >
@@ -1541,7 +1540,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="space-y-2 min-w-0">
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="text-xl sm:text-2xl font-semibold text-[#0A0A0A] tracking-tight">
+                <h1
+                  className="text-xl sm:text-2xl font-semibold text-[#0A0A0A] tracking-tight"
+                  style={profileFontStyle}
+                >
                   {profile.name}
                 </h1>
                 <VerifiedBadge

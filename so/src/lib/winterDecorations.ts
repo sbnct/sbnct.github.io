@@ -7,6 +7,10 @@ export const WINTER_PROFILE_FONTS: readonly WinterProfileFont[] = [
   'Bitcount Grid Double',
   'Shizuru',
   'Do Hyeon',
+  'Bungee',
+  'Orbitron',
+  'Righteous',
+  'Caveat',
 ];
 
 export const DEFAULT_WINTER_PROFILE_DECORATIONS: WinterProfileDecorations = {
