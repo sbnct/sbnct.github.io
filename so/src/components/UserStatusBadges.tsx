@@ -7,7 +7,6 @@ const EARLY_TESTER_USERNAMES = new Set([
   'rolee',
   'julestine',
   'wonten.memory',
-  'alexis',
 ]);
 const TRIAL_STAFF_USERNAMES = new Set(['alexis']);
 

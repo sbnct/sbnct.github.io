@@ -55,7 +55,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             { data: earlyTester },
             { data: secondEarlyTester },
             { data: thirdEarlyTester },
-            { data: fourthEarlyTester },
+            { data: alexis },
             { data: latestUser },
             { data: allUsersRows },
             { data: recentPhotos },
@@ -121,7 +121,6 @@ export const SearchView: React.FC<SearchViewProps> = ({
             [
               pinnedSubnocte,
               guidelinesAuthor,
-              fourthEarlyTester,
               earlyTester,
               secondEarlyTester,
               thirdEarlyTester,
@@ -135,7 +134,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             earlyTester,
             secondEarlyTester,
             thirdEarlyTester,
-            fourthEarlyTester,
+            alexis,
           ]) {
             if (featuredUser) combinedUsers.push(featuredUser as Profile);
           }
@@ -440,17 +439,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
                                 ? '#2 Early Tester'
                                 : u.username.toLowerCase() === 'wonten.memory'
                                   ? '#3 Early Tester'
-                                  : u.username.toLowerCase() === 'alexis'
-                                    ? 'Trial: Mod & Photography teacher'
-                                    : u.username.toLowerCase() === 'w1nterxd'
-                                      ? 'Windows app dev & Community manager'
-                                      : 'CEO and Founder'}
+                                  : u.username.toLowerCase() === 'w1nterxd'
+                                    ? 'Windows dev & CM'
+                                    : 'CEO and Founder'}
                           </p>
-                          {u.username.toLowerCase() === 'alexis' && (
-                            <p className="text-[11px] text-[#737373] truncate">
-                              #4 Early Tester
-                            </p>
-                          )}
                         </div>
                       </div>
                     </button>
