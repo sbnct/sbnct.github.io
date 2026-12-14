@@ -121,10 +121,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
             [
               pinnedSubnocte,
               guidelinesAuthor,
+              fourthEarlyTester,
               earlyTester,
               secondEarlyTester,
               thirdEarlyTester,
-              fourthEarlyTester,
             ].filter(Boolean) as Profile[]
           );
 
@@ -441,11 +441,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
                                 : u.username.toLowerCase() === 'wonten.memory'
                                   ? '#3 Early Tester'
                                   : u.username.toLowerCase() === 'alexis'
-                                    ? '#4 Early Tester'
+                                    ? 'Trial: Mod & Photography teacher'
                                     : u.username.toLowerCase() === 'w1nterxd'
-                                      ? 'Windows app developer & Tester'
+                                      ? 'Windows app dev & Community manager'
                                       : 'CEO and Founder'}
                           </p>
+                          {u.username.toLowerCase() === 'alexis' && (
+                            <p className="text-[11px] text-[#737373] truncate">
+                              #4 Early Tester
+                            </p>
+                          )}
                         </div>
                       </div>
                     </button>

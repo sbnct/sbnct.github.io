@@ -4,6 +4,28 @@ export type ProfilePrivacy = 'public' | 'followers' | 'private';
 export type VisibilityLevel = 'public' | 'followers' | 'limited' | 'unlisted' | 'private';
 export type PhotoPrivacy = VisibilityLevel;
 export type CollectionPrivacy = VisibilityLevel;
+export type PhotoEffect =
+  | 'Original'
+  | 'Vivid'
+  | 'Vivid Warm'
+  | 'Vivid Cool'
+  | 'Dramatic'
+  | 'Dramatic Warm'
+  | 'Dramatic Cool'
+  | 'Mono'
+  | 'Silvertone'
+  | 'Noir';
+
+export interface PhotoEditState {
+  effect: PhotoEffect;
+  rotation: number;
+  crop: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+}
 
 export interface Profile {
   id: string;
@@ -45,9 +67,13 @@ export interface Photo {
   id: string;
   user_id: string;
   collection_id: string | null;
+  collection_ids?: string[];
   title: string;
   image_url: string;
   storage_path: string | null;
+  original_image_url?: string | null;
+  original_storage_path?: string | null;
+  retouch_state?: PhotoEditState | null;
   privacy: PhotoPrivacy;
   is_pinned?: boolean;
   allowed_user_ids?: string[] | null;

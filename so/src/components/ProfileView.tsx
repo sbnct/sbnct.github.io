@@ -11,9 +11,11 @@ import {
   Bookmark,
   Camera,
   Check,
+  ExternalLink,
   Flag,
   Folder,
   FolderInput,
+  Globe2,
   LockKeyhole,
   Link2,
   LogOut,
@@ -39,6 +41,7 @@ import {
   Collection,
   NavTab,
   Photo,
+  PhotoEditState,
   Profile,
   ProfileDirectoryEntry,
   ProfilePrivacy,
@@ -65,11 +68,18 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
 import { PhotoEditor } from './PhotoEditor';
-import { saveRetouchedPhoto } from '../lib/photoStorage';
-import { getPhotoThumbnailStoragePath } from '../lib/photoImageDelivery';
+import {
+  getPhotoAssetStoragePaths,
+  saveRetouchedPhoto,
+} from '../lib/photoStorage';
 
 const PROFILE_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
-type ProfilePhotoAction = 'rename' | 'privacy' | 'move' | 'delete' | null;
+type ProfilePhotoAction =
+  | 'rename'
+  | 'privacy'
+  | 'collections'
+  | 'delete'
+  | null;
 const PROFILE_PRIVACY_OPTIONS: {
   value: ProfilePrivacy;
   title: string;
@@ -118,6 +128,8 @@ import {
 } from './AchievementBadge';
 import { LandingView } from './LandingView';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
+import { CollectionMultiSelect } from './CollectionMultiSelect';
+import { getPhotoCollectionIds } from '../lib/photoCollections';
 
 interface ProfileViewProps {
   targetUserId: string | null;
@@ -170,6 +182,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [profile, setProfile] = useState<Profile | null>(null);
   const [publicPhotos, setPublicPhotos] = useState<Photo[]>([]);
   const [publicCollections, setPublicCollections] = useState<Collection[]>([]);
+  const [ownedCollections, setOwnedCollections] = useState<Collection[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<SavedPhotoItem[]>([]);
   const [copiedColId, setCopiedColId] = useState<string | null>(null);
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
@@ -189,7 +202,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [photoActionPrivacy, setPhotoActionPrivacy] =
     useState<Photo['privacy']>('public');
   const [photoActionAllowedIds, setPhotoActionAllowedIds] = useState<string[]>([]);
-  const [photoActionCollectionId, setPhotoActionCollectionId] = useState('');
+  const [photoActionCollectionIds, setPhotoActionCollectionIds] = useState<
+    string[]
+  >([]);
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [likeBusyIds, setLikeBusyIds] = useState<Set<string>>(new Set());
@@ -213,6 +228,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [defaultTabSettingsOpen, setDefaultTabSettingsOpen] = useState(false);
   const [interfaceSettingsOpen, setInterfaceSettingsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [landingPageOpen, setLandingPageOpen] = useState(false);
   const [profilePrivacyDraft, setProfilePrivacyDraft] =
     useState<ProfilePrivacy>('public');
   const [privacySaving, setPrivacySaving] = useState(false);
@@ -251,6 +267,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const defaultTabSettingsModal = useModalPresence(defaultTabSettingsOpen);
   const interfaceSettingsModal = useModalPresence(interfaceSettingsOpen);
   const moreModal = useModalPresence(moreOpen);
+  const landingPageModal = useModalPresence(landingPageOpen);
   const editModal = useModalPresence(editOpen);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
@@ -286,6 +303,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setProfile(null);
       setPublicPhotos([]);
       setPublicCollections([]);
+      setOwnedCollections([]);
       setSavedPhotos([]);
       setActivities([]);
       setAchievements([]);
@@ -408,6 +426,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       }
 
       setProfile(typedProfile);
+      setOwnedCollections(
+        isOwnProfile ? (collectionsData as Collection[]) || [] : []
+      );
       setPublicPhotos(
         ((photosData as Photo[]) || []).filter((p) => {
           if (p.privacy === 'public') return true;
@@ -481,7 +502,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [effectiveUserId, currentUserId, onShowToast]);
+  }, [effectiveUserId, currentUserId, isOwnProfile, onShowToast]);
 
   useEffect(() => {
     setActiveTab('photos');
@@ -552,11 +573,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       !privacySettingsOpen &&
       !defaultTabSettingsOpen &&
       !interfaceSettingsOpen &&
-      !moreOpen
+      !moreOpen &&
+      !landingPageOpen
     ) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (moreOpen) setMoreOpen(false);
+        if (landingPageOpen) setLandingPageOpen(false);
+        else if (moreOpen) setMoreOpen(false);
         else if (editOpen) setEditOpen(false);
         else if (privacySettingsOpen) setPrivacySettingsOpen(false);
         else if (interfaceSettingsOpen) setInterfaceSettingsOpen(false);
@@ -575,6 +598,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     defaultTabSettingsOpen,
     interfaceSettingsOpen,
     moreOpen,
+    landingPageOpen,
   ]);
 
   useEffect(() => {
@@ -962,7 +986,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setPhotoActionTarget(null);
     setPhotoAction(null);
     setPhotoActionValue('');
-    setPhotoActionCollectionId('');
+    setPhotoActionCollectionIds([]);
   };
 
   const handleProfilePhotoAction = async () => {
@@ -974,13 +998,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setPhotoActionBusyId(photo.id);
     try {
       if (photoAction === 'delete') {
-        if (photo.storage_path) {
+        const storagePaths = getPhotoAssetStoragePaths(photo);
+        if (storagePaths.length > 0) {
           const { error: storageError } = await supabase.storage
             .from('photos')
-            .remove([
-              photo.storage_path,
-              getPhotoThumbnailStoragePath(photo.storage_path),
-            ]);
+            .remove(storagePaths);
           if (storageError) {
             onShowToast?.(`Could not remove photo files: ${storageError.message}`);
             return;
@@ -1008,7 +1030,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   is_pinned:
                     photoActionPrivacy === 'public' ? Boolean(photo.is_pinned) : false,
                 }
-              : { collection_id: photoActionCollectionId || null };
+              : {
+                  collection_ids: photoActionCollectionIds,
+                  collection_id: photoActionCollectionIds[0] || null,
+                };
         if (photoAction === 'rename' && !photoActionValue.trim()) {
           onShowToast?.('Photo name cannot be empty');
           return;
@@ -1027,7 +1052,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             ? 'Photo renamed'
             : photoAction === 'privacy'
               ? 'Photo privacy updated'
-              : 'Photo moved to collection'
+              : 'Photo collections updated'
         );
       }
 
@@ -1039,17 +1064,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  const handleSaveProfilePhotoRetouch = async (photo: Photo, file: File) => {
+  const handleSaveProfilePhotoRetouch = async (
+    photo: Photo,
+    file: File,
+    editState: PhotoEditState
+  ) => {
     if (!currentUserId) return;
-    const { imageUrl, storagePath, cleanupError } = await saveRetouchedPhoto(
+    const {
+      imageUrl,
+      storagePath,
+      originalImageUrl,
+      originalStoragePath,
+      cleanupError,
+    } = await saveRetouchedPhoto(
       currentUserId,
       photo,
-      file
+      file,
+      editState
     );
     setPublicPhotos((previous) =>
       previous.map((item) =>
         item.id === photo.id
-          ? { ...item, image_url: imageUrl, storage_path: storagePath }
+          ? {
+              ...item,
+              image_url: imageUrl,
+              storage_path: storagePath,
+              original_image_url: originalImageUrl,
+              original_storage_path: originalStoragePath,
+              retouch_state: editState,
+            }
           : item
       )
     );
@@ -1333,7 +1376,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             >
               <span>
                 <span className="block text-sm font-medium text-[#0A0A0A]">More</span>
-                <span className="block mt-0.5 text-xs text-[#737373]">View the landing page.</span>
+                <span className="block mt-0.5 text-xs text-[#737373]">Discord server and more pages.</span>
               </span>
               <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
             </button>
@@ -1755,13 +1798,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             onClick={() => {
                               setPhotoMenuOpenId(null);
                               setPhotoActionTarget(photo);
-                              setPhotoAction('move');
-                              setPhotoActionCollectionId(photo.collection_id || '');
+                              setPhotoAction('collections');
+                              setPhotoActionCollectionIds(
+                                getPhotoCollectionIds(photo)
+                              );
                             }}
                             className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
                           >
                             <FolderInput className="h-3.5 w-3.5" />
-                            Move to Collection
+                            Manage collections
                           </button>
                           <button
                             type="button"
@@ -1833,7 +1878,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {publicCollections.map((col) => {
-                const colPhotos = publicPhotos.filter((p) => p.collection_id === col.id);
+                const colPhotos = publicPhotos.filter((photo) =>
+                  getPhotoCollectionIds(photo).includes(col.id)
+                );
                 const previews = colPhotos.slice(0, 4);
                 const isCopied = copiedColId === col.id;
                 return (
@@ -2308,8 +2355,63 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {moreModal.shouldRender && isOwnProfile && (
         <ModalPortal>
           <div
-            className={`fixed inset-0 z-[60] overflow-y-auto bg-white ${
+            className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm ${
               moreModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="More"
+            onClick={() => setMoreOpen(false)}
+          >
+            <div
+              className={`w-full max-w-sm space-y-4 rounded-3xl border border-black/[0.08] bg-white p-5 shadow-2xl ${
+                moreModal.isClosing ? 'animate-modal-pop-out' : 'animate-modal-pop'
+              }`}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold text-[#0A0A0A]">More</h2>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  aria-label="Close more options"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[#737373] hover:bg-[#F5F5F7]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <a
+                href="https://discord.gg/S79atsDBf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-black/[0.08] px-4 text-sm font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+              >
+                <span className="flex items-center gap-3">
+                  <ExternalLink className="h-4 w-4 text-[#525252]" />
+                  Discord server
+                </span>
+                <ExternalLink className="h-3.5 w-3.5 text-[#737373]" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  setLandingPageOpen(true);
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-black/[0.08] px-4 text-left text-sm font-medium text-[#0A0A0A] hover:bg-[#F5F5F7]"
+              >
+                <Globe2 className="h-4 w-4 text-[#525252]" />
+                Landing
+              </button>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+      {landingPageModal.shouldRender && isOwnProfile && (
+        <ModalPortal>
+          <div
+            className={`fixed inset-0 z-[60] overflow-y-auto bg-white ${
+              landingPageModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
             }`}
             role="dialog"
             aria-modal="true"
@@ -2317,7 +2419,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           >
             <button
               type="button"
-              onClick={() => setMoreOpen(false)}
+              onClick={() => setLandingPageOpen(false)}
               className="fixed left-4 top-4 z-[61] min-h-[42px] px-4 rounded-xl border border-black/[0.1] bg-white/95 text-xs font-medium text-[#0A0A0A] shadow-sm inline-flex items-center gap-2 hover:bg-[#F5F5F7]"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -2325,15 +2427,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
             <LandingView
               onGetStarted={() => {
-                setMoreOpen(false);
+                setLandingPageOpen(false);
                 onRequireAuth();
               }}
               onSignIn={() => {
-                setMoreOpen(false);
+                setLandingPageOpen(false);
                 onRequireAuth();
               }}
               onExploreFeed={() => {
-                setMoreOpen(false);
+                setLandingPageOpen(false);
                 setSettingsOpen(false);
                 onNavigateTab('feed');
               }}
@@ -2804,8 +2906,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     ? 'Rename Photo'
                     : photoAction === 'privacy'
                       ? 'Change Privacy'
-                      : photoAction === 'move'
-                        ? 'Move to Collection'
+                      : photoAction === 'collections'
+                        ? 'Manage Collections'
                         : 'Delete Photo'}
                 </h2>
                 <button
@@ -2856,22 +2958,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   )}
                 </>
               )}
-              {photoAction === 'move' && (
-                <label className="block space-y-1.5 text-xs font-medium text-[#525252]">
-                  Collection
-                  <select
-                    value={photoActionCollectionId}
-                    onChange={(event) => setPhotoActionCollectionId(event.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-black/[0.08] bg-[#F5F5F7] px-3 text-sm text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
-                  >
-                    <option value="">Unsorted</option>
-                    {publicCollections.map((collection) => (
-                      <option key={collection.id} value={collection.id}>
-                        {collection.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {photoAction === 'collections' && (
+                <CollectionMultiSelect
+                  collections={ownedCollections}
+                  selectedIds={photoActionCollectionIds}
+                  onChange={setPhotoActionCollectionIds}
+                  ariaLabel="Photo collections"
+                />
               )}
               {photoAction === 'delete' && (
                 <p className="text-sm leading-relaxed text-[#525252]">
@@ -2911,10 +3004,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
       {retouchTarget && (
         <PhotoEditor
-          imageUrl={retouchTarget.image_url}
+          imageUrl={retouchTarget.original_image_url || retouchTarget.image_url}
           fileName={retouchTarget.title}
+          initialEdit={retouchTarget.retouch_state}
           onClose={() => setRetouchTarget(null)}
-          onSave={(file) => handleSaveProfilePhotoRetouch(retouchTarget, file)}
+          onSave={(file, editState) =>
+            handleSaveProfilePhotoRetouch(retouchTarget, file, editState)
+          }
         />
       )}
       <AchievementDetailModal

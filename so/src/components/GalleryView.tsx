@@ -25,6 +25,7 @@ import {
   Collection,
   CollectionPrivacy,
   Photo,
+  PhotoEditState,
   PhotoPrivacy,
   VisibilityLevel,
 } from '../types';
@@ -35,16 +36,20 @@ import {
   getPhotoShareUrl,
   getVisibilityLabel,
 } from '../lib/utils';
-import { getPhotoThumbnailStoragePath } from '../lib/photoImageDelivery';
-import { saveRetouchedPhoto } from '../lib/photoStorage';
+import {
+  getPhotoAssetStoragePaths,
+  saveRetouchedPhoto,
+} from '../lib/photoStorage';
 import { AuthView } from './AuthView';
 import { ResilientImage } from './ResilientImage';
 import { AddPhotoModal } from './AddPhotoModal';
 import { RulesModal } from './RulesModal';
 import { LimitedUsersPicker } from './LimitedUsersPicker';
+import { CollectionMultiSelect } from './CollectionMultiSelect';
 import { ModalPortal, useModalPresenceValue } from './ModalPortal';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
 import { PhotoEditor } from './PhotoEditor';
+import { getPhotoCollectionIds } from '../lib/photoCollections';
 
 const GALLERY_SEARCH_PLACEHOLDERS = ['summer', 'mountains', 'architecture'];
 
@@ -83,8 +88,11 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const [colMenuOpenId, setColMenuOpenId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<Photo | null>(null);
   const [renameValue, setRenameValue] = useState('');
-  const [moveTarget, setMoveTarget] = useState<Photo | null>(null);
-  const [moveCollectionId, setMoveCollectionId] = useState<string>('');
+  const [manageCollectionsTarget, setManageCollectionsTarget] =
+    useState<Photo | null>(null);
+  const [selectedCollectionIds, setSelectedCollectionIds] = useState<string[]>(
+    []
+  );
   const [photoPrivacyTarget, setPhotoPrivacyTarget] = useState<Photo | null>(null);
   const [photoPrivacyValue, setPhotoPrivacyValue] = useState<PhotoPrivacy>('public');
   const [photoAllowedIds, setPhotoAllowedIds] = useState<string[]>([]);
@@ -104,7 +112,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const [actionBusy, setActionBusy] = useState(false);
   const deleteModal = useModalPresenceValue(deleteTarget);
   const renameModal = useModalPresenceValue(renameTarget);
-  const moveModal = useModalPresenceValue(moveTarget);
+  const manageCollectionsModal = useModalPresenceValue(manageCollectionsTarget);
   const photoPrivacyModal = useModalPresenceValue(photoPrivacyTarget);
   const colRenameModal = useModalPresenceValue(colRenameTarget);
   const colPrivacyModal = useModalPresenceValue(colPrivacyTarget);
@@ -170,7 +178,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   }, [photos, tagQuery, dateFilter]);
 
   const unsortedPhotos = useMemo(
-    () => filteredPhotos.filter((p) => !p.collection_id),
+    () => filteredPhotos.filter((p) => getPhotoCollectionIds(p).length === 0),
     [filteredPhotos]
   );
 
@@ -179,8 +187,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     const q = tagQuery.trim().toLowerCase();
     return [...collections]
       .map((col) => {
-        const colPhotos = photos.filter((p) => p.collection_id === col.id);
-        const matchingColPhotos = filteredPhotos.filter((p) => p.collection_id === col.id);
+        const colPhotos = photos.filter((p) =>
+          getPhotoCollectionIds(p).includes(col.id)
+        );
+        const matchingColPhotos = filteredPhotos.filter((p) =>
+          getPhotoCollectionIds(p).includes(col.id)
+        );
         let relevancy = colPhotos.length * 2;
         if (q && col.name.toLowerCase().includes(q)) relevancy += 50;
         if (q || dateFilter) relevancy += matchingColPhotos.length * 15;
@@ -212,19 +224,17 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
   const activeCollection = collections.find((c) => c.id === selectedCollectionId) || null;
   const collectionPhotos = selectedCollectionId
-    ? filteredPhotos.filter((p) => p.collection_id === selectedCollectionId)
+    ? filteredPhotos.filter((p) =>
+        getPhotoCollectionIds(p).includes(selectedCollectionId)
+      )
     : [];
 
   const handleDeletePhoto = async (photo: Photo) => {
     setActionBusy(true);
     try {
-      if (photo.storage_path) {
-        await supabase.storage
-          .from('photos')
-          .remove([
-            photo.storage_path,
-            getPhotoThumbnailStoragePath(photo.storage_path),
-          ]);
+      const storagePaths = getPhotoAssetStoragePaths(photo);
+      if (storagePaths.length > 0) {
+        await supabase.storage.from('photos').remove(storagePaths);
       }
       const { error } = await supabase
         .from('photos')
@@ -266,26 +276,39 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     }
   };
 
-  const handleMoveSubmit = async (e: React.FormEvent) => {
+  const handleManageCollectionsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!moveTarget) return;
+    if (!manageCollectionsTarget) return;
     setActionBusy(true);
+    setModalError(null);
     try {
-      const nextColId = moveCollectionId || null;
+      const nextCollectionIds = selectedCollectionIds;
       const { error } = await supabase
         .from('photos')
-        .update({ collection_id: nextColId })
-        .eq('id', moveTarget.id)
+        .update({
+          collection_ids: nextCollectionIds,
+          collection_id: nextCollectionIds[0] || null,
+        })
+        .eq('id', manageCollectionsTarget.id)
         .eq('user_id', currentUserId);
-      if (!error) {
-        setPhotos((prev) =>
-          prev.map((p) =>
-            p.id === moveTarget.id ? { ...p, collection_id: nextColId } : p
-          )
-        );
-        setMoveTarget(null);
-        onDataChanged();
+      if (error) {
+        setModalError(error.message);
+        return;
       }
+      setPhotos((prev) =>
+        prev.map((photo) =>
+          photo.id === manageCollectionsTarget.id
+            ? {
+                ...photo,
+                collection_ids: nextCollectionIds,
+                collection_id: nextCollectionIds[0] || null,
+              }
+            : photo
+        )
+      );
+      setManageCollectionsTarget(null);
+      onDataChanged();
+      onShowToast?.('Photo collections updated');
     } finally {
       setActionBusy(false);
     }
@@ -424,17 +447,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     setActionBusy(true);
     setModalError(null);
     try {
-      const insidePhotos = photos.filter((p) => p.collection_id === col.id);
+      const insidePhotos = photos.filter((photo) =>
+        getPhotoCollectionIds(photo).includes(col.id)
+      );
 
       if (colDeletePhotosToo && insidePhotos.length > 0) {
-        const storagePaths = insidePhotos.flatMap((photo) =>
-          photo.storage_path
-            ? [
-                photo.storage_path,
-                getPhotoThumbnailStoragePath(photo.storage_path),
-              ]
-            : []
-        );
+        const storagePaths = insidePhotos.flatMap(getPhotoAssetStoragePaths);
         if (storagePaths.length > 0) {
           await supabase.storage.from('photos').remove(storagePaths);
         }
@@ -442,20 +460,13 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         const { error: photosDelErr } = await supabase
           .from('photos')
           .delete()
-          .eq('collection_id', col.id)
+          .in(
+            'id',
+            insidePhotos.map((photo) => photo.id)
+          )
           .eq('user_id', currentUserId);
         if (photosDelErr) {
           setModalError(photosDelErr.message);
-          return;
-        }
-      } else if (insidePhotos.length > 0) {
-        const { error: unlinkErr } = await supabase
-          .from('photos')
-          .update({ collection_id: null })
-          .eq('collection_id', col.id)
-          .eq('user_id', currentUserId);
-        if (unlinkErr) {
-          setModalError(unlinkErr.message);
           return;
         }
       }
@@ -473,10 +484,25 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
       setCollections((prev) => prev.filter((c) => c.id !== col.id));
       if (colDeletePhotosToo) {
-        setPhotos((prev) => prev.filter((p) => p.collection_id !== col.id));
+        const deletedPhotoIds = new Set(insidePhotos.map((photo) => photo.id));
+        setPhotos((prev) =>
+          prev.filter((photo) => !deletedPhotoIds.has(photo.id))
+        );
       } else {
         setPhotos((prev) =>
-          prev.map((p) => (p.collection_id === col.id ? { ...p, collection_id: null } : p))
+          prev.map((photo) => {
+            const collectionIds = getPhotoCollectionIds(photo).filter(
+              (id) => id !== col.id
+            );
+            return {
+              ...photo,
+              collection_ids: collectionIds,
+              collection_id:
+                photo.collection_id === col.id || !photo.collection_id
+                  ? collectionIds[0] || null
+                  : photo.collection_id,
+            };
+          })
         );
       }
 
@@ -501,19 +527,37 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     }
   };
 
-  const handleSaveRetouch = async (photo: Photo, file: File) => {
+  const handleSaveRetouch = async (
+    photo: Photo,
+    file: File,
+    editState: PhotoEditState
+  ) => {
     if (!currentUserId || actionBusy) return;
     setActionBusy(true);
     try {
-      const { imageUrl, storagePath, cleanupError } = await saveRetouchedPhoto(
+      const {
+        imageUrl,
+        storagePath,
+        originalImageUrl,
+        originalStoragePath,
+        cleanupError,
+      } = await saveRetouchedPhoto(
         currentUserId,
         photo,
-        file
+        file,
+        editState
       );
       setPhotos((previous) =>
         previous.map((entry) =>
           entry.id === photo.id
-            ? { ...entry, image_url: imageUrl, storage_path: storagePath }
+            ? {
+                ...entry,
+                image_url: imageUrl,
+                storage_path: storagePath,
+                original_image_url: originalImageUrl,
+                original_storage_path: originalStoragePath,
+                retouch_state: editState,
+              }
             : entry
         )
       );
@@ -655,13 +699,14 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               type="button"
               onClick={() => {
                 setMenuOpenId(null);
-                setMoveTarget(photo);
-                setMoveCollectionId(photo.collection_id || '');
+                setManageCollectionsTarget(photo);
+                setSelectedCollectionIds(getPhotoCollectionIds(photo));
+                setModalError(null);
               }}
               className="w-full min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium text-[#0A0A0A] hover:bg-[#F5F5F7] flex items-center gap-2.5 text-left"
             >
               <FolderInput className="w-3.5 h-3.5" />
-              <span>Move to Collection</span>
+              <span>Manage collections</span>
             </button>
 
             <button
@@ -1211,41 +1256,40 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         </ModalPortal>
       )}
 
-      {/* Move to Collection Modal */}
-      {moveModal.value && (
+      {/* Manage Photo Collections Modal */}
+      {manageCollectionsModal.value && (
         <ModalPortal>
         <div
           className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 ${
-            moveModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
+            manageCollectionsModal.isClosing ? 'modal-closing' : 'animate-modal-backdrop'
           }`}
           role="dialog"
           aria-modal="true"
-          onClick={() => setMoveTarget(null)}
+          onClick={() => setManageCollectionsTarget(null)}
         >
           <form
-            onSubmit={handleMoveSubmit}
+            onSubmit={handleManageCollectionsSubmit}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm bg-white border border-black/[0.08] rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-pop"
           >
             <h2 className="text-base font-semibold text-[#0A0A0A]">
-              Move &ldquo;{moveModal.value.title}&rdquo;
+              Manage collections for &ldquo;{manageCollectionsModal.value.title}&rdquo;
             </h2>
-            <select
-              value={moveCollectionId}
-              onChange={(e) => setMoveCollectionId(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0A0A0A] outline-none text-base md:text-sm"
-            >
-              <option value="">Unsorted (No Collection)</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            {modalError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                {modalError}
+              </div>
+            )}
+            <CollectionMultiSelect
+              collections={collections}
+              selectedIds={selectedCollectionIds}
+              onChange={setSelectedCollectionIds}
+              ariaLabel="Photo collections"
+            />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setMoveTarget(null)}
+                onClick={() => setManageCollectionsTarget(null)}
                 className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-[#525252] hover:bg-[#F5F5F7]"
               >
                 Cancel
@@ -1255,7 +1299,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                 disabled={actionBusy}
                 className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-medium disabled:opacity-40"
               >
-                Move
+                Save
               </button>
             </div>
           </form>
@@ -1549,7 +1593,11 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               )}
 
               {(() => {
-                const count = photos.filter((p) => p.collection_id === colDeleteModal.value!.id).length;
+                const count = photos.filter((photo) =>
+                  getPhotoCollectionIds(photo).includes(
+                    colDeleteModal.value!.id
+                  )
+                ).length;
                 if (count === 0) return null;
                 return (
                   <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#FAFAFA] border border-black/[0.08] cursor-pointer">
@@ -1566,7 +1614,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                       <span className="text-[11px] text-[#737373]">
                         {colDeletePhotosToo
                           ? 'Photos inside will be permanently deleted.'
-                          : 'Leave unchecked to move photos to Unsorted.'}
+                          : 'Otherwise, photos stay in their other collections.'}
                       </span>
                     </span>
                   </label>
@@ -1599,10 +1647,13 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       {/* Add Photo to Unsorted or Collection Modal */}
       {retouchTarget && (
         <PhotoEditor
-          imageUrl={retouchTarget.image_url}
+          imageUrl={retouchTarget.original_image_url || retouchTarget.image_url}
           fileName={retouchTarget.title}
+          initialEdit={retouchTarget.retouch_state}
           onClose={() => setRetouchTarget(null)}
-          onSave={(file) => handleSaveRetouch(retouchTarget, file)}
+          onSave={(file, editState) =>
+            handleSaveRetouch(retouchTarget, file, editState)
+          }
         />
       )}
       {currentUserId && (

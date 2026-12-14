@@ -185,10 +185,23 @@ export const Navigation: React.FC<NavigationProps> = ({
                         : 'text-[#525252] hover:text-[#0A0A0A] hover:bg-[#F5F5F7] font-normal'
                     }`}
                   >
-                    <Icon
-                      className="w-[18px] h-[18px] shrink-0"
-                      strokeWidth={isActive ? 2 : 1.75}
-                    />
+                    {item.id === 'profile' &&
+                    isAuthenticated &&
+                    currentUserProfile?.avatar_url ? (
+                      <img
+                        src={currentUserProfile.avatar_url}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className={`h-[18px] w-[18px] shrink-0 rounded-full object-cover ${
+                          isActive ? 'border border-white/70' : 'border border-black/[0.08]'
+                        }`}
+                      />
+                    ) : (
+                      <Icon
+                        className="w-[18px] h-[18px] shrink-0"
+                        strokeWidth={isActive ? 2 : 1.75}
+                      />
+                    )}
                     <span>{item.label}</span>
                   </button>
                 );
@@ -369,7 +382,21 @@ export const Navigation: React.FC<NavigationProps> = ({
                   isActive ? 'text-[#0A0A0A] scale-[1.03]' : 'text-[#737373]'
                 }`}
               >
-                <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.1 : 1.65} />
+                {item.id === 'profile' &&
+                isAuthenticated &&
+                currentUserProfile?.avatar_url ? (
+                  <img
+                    src={currentUserProfile.avatar_url}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-[22px] w-[22px] rounded-full border border-black/[0.08] object-cover"
+                  />
+                ) : (
+                  <Icon
+                    className="w-[21px] h-[21px]"
+                    strokeWidth={isActive ? 2.1 : 1.65}
+                  />
+                )}
               </button>
             );
           })}

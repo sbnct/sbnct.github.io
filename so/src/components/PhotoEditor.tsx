@@ -8,18 +8,7 @@ import {
   WandSparkles,
   X,
 } from 'lucide-react';
-
-export type PhotoEffect =
-  | 'Original'
-  | 'Vivid'
-  | 'Vivid Warm'
-  | 'Vivid Cool'
-  | 'Dramatic'
-  | 'Dramatic Warm'
-  | 'Dramatic Cool'
-  | 'Mono'
-  | 'Silvertone'
-  | 'Noir';
+import type { PhotoEditState, PhotoEffect } from '../types';
 
 const EFFECTS: { name: PhotoEffect; filter: string }[] = [
   { name: 'Original', filter: 'none' },
@@ -41,11 +30,7 @@ interface CropRect {
   height: number;
 }
 
-interface EditState {
-  effect: PhotoEffect;
-  rotation: number;
-  crop: CropRect;
-}
+type EditState = PhotoEditState;
 
 interface CropDrag {
   handle: string;
@@ -60,8 +45,9 @@ interface CropDrag {
 interface PhotoEditorProps {
   imageUrl: string;
   fileName: string;
+  initialEdit?: PhotoEditState | null;
   onClose: () => void;
-  onSave: (file: File) => Promise<void> | void;
+  onSave: (file: File, editState: PhotoEditState) => Promise<void> | void;
 }
 
 const INITIAL_CROP: CropRect = { x: 0, y: 0, width: 1, height: 1 };
@@ -223,10 +209,11 @@ function clamp(value: number, min: number, max: number): number {
 export const PhotoEditor: React.FC<PhotoEditorProps> = ({
   imageUrl,
   fileName,
+  initialEdit,
   onClose,
   onSave,
 }) => {
-  const [edit, setEdit] = useState<EditState>(INITIAL_EDIT);
+  const [edit, setEdit] = useState<EditState>(initialEdit || INITIAL_EDIT);
   const [undoStack, setUndoStack] = useState<EditState[]>([]);
   const [redoStack, setRedoStack] = useState<EditState[]>([]);
   const [saving, setSaving] = useState(false);
@@ -406,7 +393,10 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
         throw new Error('Edited photo must be smaller than 10 MB.');
       }
       const baseName = fileName.replace(/\.[^/.]+$/, '') || 'photo';
-      await onSave(new File([blob], `${baseName}-edited.jpg`, { type: 'image/jpeg' }));
+      await onSave(
+        new File([blob], `${baseName}-edited.jpg`, { type: 'image/jpeg' }),
+        edit
+      );
       onClose();
     } catch (saveError) {
       setError(

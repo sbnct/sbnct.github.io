@@ -141,7 +141,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
         `
         )
-        .eq('collection_id', collectionId)
+        .contains('collection_ids', [collectionId])
         .order('created_at', { ascending: false });
 
       if (!isOwner) {

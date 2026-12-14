@@ -12,7 +12,12 @@ import {
   Upload,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { Collection, CollectionPrivacy, PhotoPrivacy } from '../types';
+import {
+  Collection,
+  CollectionPrivacy,
+  PhotoEditState,
+  PhotoPrivacy,
+} from '../types';
 import { createCollection } from '../lib/collections';
 import {
   copyTextToClipboard,
@@ -34,6 +39,7 @@ import { LimitedUsersPicker } from './LimitedUsersPicker';
 import { SlidingTabs } from './SlidingTabs';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { CreateCollectionModal } from './CreateCollectionModal';
+import { CollectionMultiSelect } from './CollectionMultiSelect';
 import {
   getPhotoUploadErrorMessage,
   validatePhotoUpload,
@@ -55,10 +61,13 @@ interface PendingPhotoItem {
   id: string;
   file: File;
   previewUrl: string;
+  originalFile: File;
+  originalPreviewUrl: string;
+  retouchState: PhotoEditState | null;
   title: string;
   privacy: PhotoPrivacy;
   allowedUserIds: string[];
-  collectionId: string;
+  collectionIds: string[];
   tagsText: string;
 }
 
@@ -108,7 +117,7 @@ export const AddView: React.FC<AddViewProps> = ({
   const [unifiedTitle, setUnifiedTitle] = useState('');
   const [unifiedPrivacy, setUnifiedPrivacy] = useState<PhotoPrivacy>('public');
   const [unifiedAllowedIds, setUnifiedAllowedIds] = useState<string[]>([]);
-  const [unifiedCollectionId, setUnifiedCollectionId] = useState('');
+  const [unifiedCollectionIds, setUnifiedCollectionIds] = useState<string[]>([]);
   const [unifiedTags, setUnifiedTags] = useState('');
   const [fileLimitNotice, setFileLimitNotice] = useState<string | null>(null);
   const [validatingFiles, setValidatingFiles] = useState(false);
@@ -173,28 +182,18 @@ export const AddView: React.FC<AddViewProps> = ({
 
   useEffect(() => {
     return () => {
-      itemsRef.current.forEach((it) => URL.revokeObjectURL(it.previewUrl));
+      itemsRef.current.forEach((it) => {
+        URL.revokeObjectURL(it.previewUrl);
+        if (it.originalPreviewUrl !== it.previewUrl) {
+          URL.revokeObjectURL(it.originalPreviewUrl);
+        }
+      });
     };
   }, []);
 
   useEffect(() => {
     if (items.length < 2) setUseUnified(false);
   }, [items.length]);
-
-  const unifiedCollectionOptions: DropdownOption[] = [
-    { value: '', label: 'Unsorted (No Collection)' },
-    ...collections.map((collection) => ({
-      value: collection.id,
-      label: collection.name,
-    })),
-  ];
-  const photoCollectionOptions: DropdownOption[] = [
-    { value: '', label: 'Unsorted' },
-    ...collections.map((collection) => ({
-      value: collection.id,
-      label: collection.name,
-    })),
-  ];
 
   if (!currentUserId) {
     return (
@@ -243,10 +242,13 @@ export const AddView: React.FC<AddViewProps> = ({
           id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
           file,
           previewUrl,
+          originalFile: file,
+          originalPreviewUrl: previewUrl,
+          retouchState: null,
           title: baseName || `Photo ${items.length + index + 1}`,
           privacy: 'public' as PhotoPrivacy,
           allowedUserIds: [],
-          collectionId: '',
+          collectionIds: [],
           tagsText: '',
         };
       });
@@ -264,7 +266,12 @@ export const AddView: React.FC<AddViewProps> = ({
   const removePendingItem = (id: string) => {
     setItems((prev) => {
       const target = prev.find((p) => p.id === id);
-      if (target) URL.revokeObjectURL(target.previewUrl);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+        if (target.originalPreviewUrl !== target.previewUrl) {
+          URL.revokeObjectURL(target.originalPreviewUrl);
+        }
+      }
       return prev.filter((p) => p.id !== id);
     });
   };
@@ -273,10 +280,20 @@ export const AddView: React.FC<AddViewProps> = ({
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   };
 
-  const handleRetouchedItem = (item: PendingPhotoItem, file: File) => {
+  const handleRetouchedItem = (
+    item: PendingPhotoItem,
+    file: File,
+    editState: PhotoEditState
+  ) => {
     const previewUrl = URL.createObjectURL(file);
-    URL.revokeObjectURL(item.previewUrl);
-    updatePendingItem(item.id, { file, previewUrl });
+    if (item.previewUrl !== item.originalPreviewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    updatePendingItem(item.id, {
+      file,
+      previewUrl,
+      retouchState: editState,
+    });
     setRetouchItem(null);
     setPreviewItem(null);
     onShowToast?.('Photo edit saved');
@@ -301,9 +318,13 @@ export const AddView: React.FC<AddViewProps> = ({
       const uploadedRows: {
         user_id: string;
         collection_id: string | null;
+        collection_ids: string[];
         title: string;
         image_url: string;
         storage_path: string;
+        original_image_url: string | null;
+        original_storage_path: string | null;
+        retouch_state: PhotoEditState | null;
         privacy: PhotoPrivacy;
         allowed_user_ids: string[];
         tags: string[];
@@ -322,6 +343,18 @@ export const AddView: React.FC<AddViewProps> = ({
         const { data: urlData } = supabase.storage
           .from('photos')
           .getPublicUrl(storagePath);
+        let originalImageUrl: string | null = null;
+        let originalStoragePath: string | null = null;
+        if (item.retouchState) {
+          const originalName = sanitizeFilename(
+            item.originalFile.name || `photo-${i}`
+          );
+          originalStoragePath = `${currentUserId}/${Date.now()}-${i}-original-${originalName}`;
+          await uploadPhotoAssets(originalStoragePath, item.originalFile);
+          originalImageUrl = supabase.storage
+            .from('photos')
+            .getPublicUrl(originalStoragePath).data.publicUrl;
+        }
 
         const resolvedTitle = useUnified
           ? items.length === 1
@@ -336,17 +369,21 @@ export const AddView: React.FC<AddViewProps> = ({
               ? unifiedAllowedIds
               : item.allowedUserIds
             : [];
-        const resolvedCollectionId = useUnified
-          ? unifiedCollectionId || null
-          : item.collectionId || null;
+        const resolvedCollectionIds = useUnified
+          ? unifiedCollectionIds
+          : item.collectionIds;
         const resolvedTags = parseTags(useUnified ? unifiedTags : item.tagsText);
 
         uploadedRows.push({
           user_id: currentUserId,
-          collection_id: resolvedCollectionId,
+          collection_id: resolvedCollectionIds[0] || null,
+          collection_ids: resolvedCollectionIds,
           title: resolvedTitle,
           image_url: urlData.publicUrl,
           storage_path: storagePath,
+          original_image_url: originalImageUrl,
+          original_storage_path: originalStoragePath,
+          retouch_state: item.retouchState,
           privacy: resolvedPrivacy,
           allowed_user_ids: resolvedAllowedIds,
           tags: resolvedTags,
@@ -386,10 +423,12 @@ export const AddView: React.FC<AddViewProps> = ({
         is_public: hasPublic,
       });
 
-      const targetCol = collections.find((c) => c.id === unifiedCollectionId);
+      const targetCollections = collections.filter((collection) =>
+        unifiedCollectionIds.includes(collection.id)
+      );
       const destinationLabel = useUnified
-        ? targetCol
-          ? `to "${targetCol.name}"`
+        ? targetCollections.length > 0
+          ? `to ${targetCollections.map((collection) => `"${collection.name}"`).join(', ')}`
           : 'to Unsorted'
         : 'to your Gallery';
 
@@ -398,7 +437,12 @@ export const AddView: React.FC<AddViewProps> = ({
       } uploaded ${destinationLabel}.`;
 
       // Clear pending items
-      items.forEach((it) => URL.revokeObjectURL(it.previewUrl));
+      items.forEach((it) => {
+        URL.revokeObjectURL(it.previewUrl);
+        if (it.originalPreviewUrl !== it.previewUrl) {
+          URL.revokeObjectURL(it.originalPreviewUrl);
+        }
+      });
       setItems([]);
       setUnifiedTitle('');
       setUnifiedTags('');
@@ -502,11 +546,24 @@ export const AddView: React.FC<AddViewProps> = ({
     ]);
 
     if (collectionModalTarget?.kind === 'unified') {
-      setUnifiedCollectionId(collection.id);
+      setUnifiedCollectionIds((selectedIds) =>
+        selectedIds.includes(collection.id)
+          ? selectedIds
+          : [...selectedIds, collection.id]
+      );
     } else if (collectionModalTarget?.kind === 'photo') {
-      updatePendingItem(collectionModalTarget.photoId, {
-        collectionId: collection.id,
-      });
+      const photoId = collectionModalTarget.photoId;
+      setItems((previous) =>
+        previous.map((item) =>
+          item.id === photoId &&
+          !item.collectionIds.includes(collection.id)
+            ? {
+                ...item,
+                collectionIds: [...item.collectionIds, collection.id],
+              }
+            : item
+        )
+      );
     }
 
     onDataChanged();
@@ -848,18 +905,16 @@ export const AddView: React.FC<AddViewProps> = ({
 
                   <div>
                     <label className="block text-xs font-medium text-[#0A0A0A] mb-1.5">
-                      Collection
+                      Collections
                     </label>
-                    <CustomDropdown
-                      value={unifiedCollectionId}
-                      options={unifiedCollectionOptions}
-                      onChange={setUnifiedCollectionId}
+                    <CollectionMultiSelect
+                      collections={collections}
+                      selectedIds={unifiedCollectionIds}
+                      onChange={setUnifiedCollectionIds}
                       ariaLabel="Photo collection"
-                      className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-transparent text-base md:text-sm"
-                      onCreateNew={() =>
+                      onCreateNew={() => {
                         setCollectionModalTarget({ kind: 'unified' })
-                      }
-                      createNewLabel="Create new collection"
+                      }}
                     />
                   </div>
                 </div>
@@ -931,23 +986,21 @@ export const AddView: React.FC<AddViewProps> = ({
 
                         <div>
                           <label className="mb-1.5 block text-xs font-medium text-[#0A0A0A]">
-                            Collection
+                            Collections
                           </label>
-                          <CustomDropdown
-                            value={item.collectionId}
-                            options={photoCollectionOptions}
-                            onChange={(value) =>
-                              updatePendingItem(item.id, { collectionId: value })
+                          <CollectionMultiSelect
+                            collections={collections}
+                            selectedIds={item.collectionIds}
+                            onChange={(collectionIds) =>
+                              updatePendingItem(item.id, { collectionIds })
                             }
                             ariaLabel={`Collection for ${item.title}`}
-                            className="min-h-[40px] w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-xs"
-                            onCreateNew={() =>
+                            onCreateNew={() => {
                               setCollectionModalTarget({
                                 kind: 'photo',
                                 photoId: item.id,
                               })
-                            }
-                            createNewLabel="Create new collection"
+                            }}
                           />
                         </div>
 
@@ -1028,10 +1081,13 @@ export const AddView: React.FC<AddViewProps> = ({
       )}
       {retouchItem && (
         <PhotoEditor
-          imageUrl={retouchItem.previewUrl}
-          fileName={retouchItem.file.name}
+          imageUrl={retouchItem.originalPreviewUrl}
+          fileName={retouchItem.originalFile.name}
+          initialEdit={retouchItem.retouchState}
           onClose={() => setRetouchItem(null)}
-          onSave={(file) => handleRetouchedItem(retouchItem, file)}
+          onSave={(file, editState) =>
+            handleRetouchedItem(retouchItem, file, editState)
+          }
         />
       )}
 

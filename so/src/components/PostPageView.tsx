@@ -16,6 +16,7 @@ import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
 import { LikeButton } from './LikeButton';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
+import { getPhotoCollectionIds } from '../lib/photoCollections';
 
 interface PostPageViewProps {
   photoId: string;
@@ -160,6 +161,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
 
       const list = (candidates as PhotoWithAuthor[]) || [];
       const currentTags = new Set((typedPhoto.tags || []).map((t) => t.toLowerCase()));
+      const currentCollectionIds = new Set(getPhotoCollectionIds(typedPhoto));
 
       const scored = list
         .map((item) => {
@@ -169,8 +171,9 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
             if (currentTags.has(tag.toLowerCase())) score += 5;
           }
           if (
-            typedPhoto.collection_id &&
-            item.collection_id === typedPhoto.collection_id
+            getPhotoCollectionIds(item).some((id) =>
+              currentCollectionIds.has(id)
+            )
           ) {
             score += 4;
           }
