@@ -33,6 +33,7 @@ import { SlidingTabs } from './SlidingTabs';
 import { NotificationsPanel } from './NotificationsPanel';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
+import { WinterProfileName } from './WinterDecorations';
 
 interface FeedViewProps {
   currentUserId: string | null;
@@ -118,7 +119,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
           .select(
             `
             *,
-            profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
+            profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)
           `
           )
           .in('privacy', ['public', 'followers', 'limited'])
@@ -145,7 +146,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
+          profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)
         `
         )
         .eq('privacy', 'public')
@@ -466,7 +467,13 @@ export const FeedView: React.FC<FeedViewProps> = ({
               id: p.id,
               title: p.title,
               image_url: p.image_url,
-              subtitle: p.profiles ? `${p.profiles.name} · @${p.profiles.username}` : undefined,
+              subtitleProfile: p.profiles
+                ? {
+                    name: p.profiles.name,
+                    username: p.profiles.username,
+                    winter_decorations: p.profiles.winter_decorations,
+                  }
+                : undefined,
             }));
             return photos.map((photo, idx) => {
               const author = photo.profiles;
@@ -591,7 +598,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                             )}
                           </OnlineStatusAvatar>
                           <span className="font-medium text-[#0A0A0A] truncate">
-                            {author.name}
+                            <WinterProfileName name={author.name} decorations={author.winter_decorations} />
                           </span>
                           <VerifiedBadge
                             username={author.username}

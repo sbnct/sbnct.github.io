@@ -39,8 +39,6 @@ export type WinterProfileFont =
 
 export interface WinterProfileDecorations {
   santaHat: boolean;
-  snow: boolean;
-  snowOpacity: number;
   font: WinterProfileFont | null;
 }
 
@@ -64,6 +62,7 @@ export interface ProfileDirectoryEntry {
   name: string;
   username: string;
   avatar_url: string;
+  winter_decorations?: WinterProfileDecorations | null;
   is_verified?: boolean;
   profile_privacy: ProfilePrivacy;
   banned_until?: string | null;
@@ -103,7 +102,14 @@ export interface Photo {
 export interface PhotoWithAuthor extends Photo {
   profiles?: Pick<
     Profile,
-    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+    | 'id'
+    | 'name'
+    | 'username'
+    | 'avatar_url'
+    | 'winter_decorations'
+    | 'is_verified'
+    | 'banned_until'
+    | 'ban_reason'
   > | null;
   collections?: Pick<Collection, 'id' | 'name' | 'privacy' | 'allowed_user_ids'> | null;
   likes_count?: number;
@@ -136,7 +142,15 @@ export interface AppNotification {
   created_at: string;
   actor?: Pick<
     Profile,
-    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'profile_privacy' | 'banned_until' | 'ban_reason'
+    | 'id'
+    | 'name'
+    | 'username'
+    | 'avatar_url'
+    | 'winter_decorations'
+    | 'is_verified'
+    | 'profile_privacy'
+    | 'banned_until'
+    | 'ban_reason'
   > | null;
   photo?: Pick<Photo, 'id' | 'title' | 'image_url'> | null;
 }
@@ -166,4 +180,5 @@ export interface CinemaPhoto {
   title: string;
   image_url: string;
   subtitle?: string;
+  subtitleProfile?: Pick<Profile, 'name' | 'username' | 'winter_decorations'>;
 }

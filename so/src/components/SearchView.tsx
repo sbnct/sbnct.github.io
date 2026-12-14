@@ -7,6 +7,7 @@ import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { isBotUsername, UserStatusBadges } from './UserStatusBadges';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
+import { WinterProfileName } from './WinterDecorations';
 import { LikeButton } from './LikeButton';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { SlidingTabs } from './SlidingTabs';
@@ -104,7 +105,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               .limit(200),
             supabase
               .from('photos')
-              .select('*, profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
+              .select('*, profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)')
               .eq('privacy', 'public')
               .order('created_at', { ascending: false })
               .limit(24),
@@ -161,7 +162,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             .limit(40),
           supabase
             .from('photos')
-            .select('*, profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
+            .select('*, profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)')
             .eq('privacy', 'public')
             .ilike('title', pattern)
             .order('created_at', { ascending: false })
@@ -356,7 +357,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
                         <p className="text-sm font-medium text-[#0A0A0A] truncate">
-                          {lastJoinedUser.name}
+                          <WinterProfileName name={lastJoinedUser.name} decorations={lastJoinedUser.winter_decorations} />
                         </p>
                         <VerifiedBadge
                           username={lastJoinedUser.username}
@@ -416,7 +417,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
                           <p className="text-sm font-semibold text-[#0A0A0A] truncate">
-                            {u.name}
+                            <WinterProfileName name={u.name} decorations={u.winter_decorations} />
                           </p>
                           <VerifiedBadge
                             username={u.username}
@@ -493,7 +494,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     </OnlineStatusAvatar>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
-                        <p className="text-sm font-medium text-[#0A0A0A] truncate">{u.name}</p>
+                        <p className="text-sm font-medium text-[#0A0A0A] truncate">
+                          <WinterProfileName name={u.name} decorations={u.winter_decorations} />
+                        </p>
                         <VerifiedBadge username={u.username} isVerified={u.is_verified} />
                         <UserStatusBadges
                           username={u.username}
@@ -542,8 +545,12 @@ export const SearchView: React.FC<SearchViewProps> = ({
                           id: photo.id,
                           title: photo.title,
                           image_url: photo.image_url,
-                          subtitle: photo.profiles
-                            ? `${photo.profiles.name} · @${photo.profiles.username}`
+                          subtitleProfile: photo.profiles
+                            ? {
+                                name: photo.profiles.name,
+                                username: photo.profiles.username,
+                                winter_decorations: photo.profiles.winter_decorations,
+                              }
                             : undefined,
                         })
                       }

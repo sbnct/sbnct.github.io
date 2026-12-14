@@ -17,6 +17,7 @@ import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { PWAInstallButton } from './PWAInstallButton';
+import { WinterProfileName } from './WinterDecorations';
 
 interface NavigationProps {
   activeTab: NavTab;
@@ -276,7 +277,10 @@ export const Navigation: React.FC<NavigationProps> = ({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
                       <p className="text-xs font-semibold text-[#0A0A0A] truncate">
-                        {currentUserProfile.name}
+                        <WinterProfileName
+                          name={currentUserProfile.name}
+                          decorations={currentUserProfile.winter_decorations}
+                        />
                       </p>
                       <VerifiedBadge
                         username={currentUserProfile.username}

@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase';
 import { copyTextToClipboard, getPhotoShareUrl } from '../lib/utils';
 import { fetchPhotoLikesMap, togglePhotoLike } from '../lib/likes';
 import { ModalPortal } from './ModalPortal';
+import { WinterProfileName } from './WinterDecorations';
 
 interface CinemaModalProps {
   items: CinemaPhoto[];
@@ -402,9 +403,17 @@ export const CinemaModal: React.FC<CinemaModalProps> = ({
               </span>
             )}
           </div>
-          {photo.subtitle && (
+          {photo.subtitleProfile ? (
+            <p className="text-xs text-white/60 truncate mt-0.5">
+              <WinterProfileName
+                name={photo.subtitleProfile.name}
+                decorations={photo.subtitleProfile.winter_decorations}
+              />{' '}
+              · @{photo.subtitleProfile.username}
+            </p>
+          ) : photo.subtitle ? (
             <p className="text-xs text-white/60 truncate mt-0.5">{photo.subtitle}</p>
-          )}
+          ) : null}
         </div>
 
         <button

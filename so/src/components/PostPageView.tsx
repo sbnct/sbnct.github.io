@@ -11,6 +11,7 @@ import {
 } from '../lib/utils';
 import { MentionText } from './MentionText';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
+import { WinterProfileName } from './WinterDecorations';
 import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
@@ -65,7 +66,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason),
+          profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason),
           collections:collection_id (*)
         `
         )
@@ -151,7 +152,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
+          profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)
         `
         )
         .eq('privacy', 'public')
@@ -390,7 +391,13 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
               id: photo.id,
               title: photo.title,
               image_url: photo.image_url,
-              subtitle: author ? `${author.name} · @${author.username}` : undefined,
+              subtitleProfile: author
+                ? {
+                    name: author.name,
+                    username: author.username,
+                    winter_decorations: author.winter_decorations,
+                  }
+                : undefined,
             })
           }
           className="min-h-[44px] px-4 py-2 rounded-xl border border-black/[0.1] hover:bg-[#F5F5F7] text-xs font-medium text-[#0A0A0A] inline-flex items-center gap-2 transition-colors"
@@ -407,7 +414,13 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
             id: photo.id,
             title: photo.title,
             image_url: photo.image_url,
-            subtitle: author ? `${author.name} · @${author.username}` : undefined,
+            subtitleProfile: author
+              ? {
+                  name: author.name,
+                  username: author.username,
+                  winter_decorations: author.winter_decorations,
+                }
+              : undefined,
           })
         }
         className="cursor-zoom-in rounded-3xl overflow-hidden border border-black/[0.08] bg-[#F5F5F7]"
@@ -485,7 +498,7 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
               <div className="text-left">
                 <div className="flex items-center gap-1">
                   <p className="text-xs font-semibold text-[#0A0A0A] group-hover:underline">
-                    {author.name}
+                    <WinterProfileName name={author.name} decorations={author.winter_decorations} />
                   </p>
                   <VerifiedBadge
                     username={author.username}
@@ -602,8 +615,12 @@ export const PostPageView: React.FC<PostPageViewProps> = ({
                       id: item.id,
                       title: item.title,
                       image_url: item.image_url,
-                      subtitle: item.profiles
-                        ? `${item.profiles.name} · @${item.profiles.username}`
+                      subtitleProfile: item.profiles
+                        ? {
+                            name: item.profiles.name,
+                            username: item.profiles.username,
+                            winter_decorations: item.profiles.winter_decorations,
+                          }
                         : undefined,
                     })
                   }

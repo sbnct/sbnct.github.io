@@ -148,7 +148,7 @@ async function startServer() {
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url)
+          profiles:user_id (id, name, username, avatar_url, winter_decorations)
         `
         )
         .order('created_at', { ascending: false })

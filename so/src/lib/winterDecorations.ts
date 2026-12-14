@@ -15,8 +15,6 @@ export const WINTER_PROFILE_FONTS: readonly WinterProfileFont[] = [
 
 export const DEFAULT_WINTER_PROFILE_DECORATIONS: WinterProfileDecorations = {
   santaHat: false,
-  snow: false,
-  snowOpacity: 35,
   font: null,
 };
 
@@ -33,15 +31,9 @@ export function normalizeWinterProfileDecorations(
 ): WinterProfileDecorations {
   if (!isRecord(value)) return { ...DEFAULT_WINTER_PROFILE_DECORATIONS };
 
-  const savedOpacity = value.snowOpacity;
   const font = WINTER_PROFILE_FONTS.find((candidate) => candidate === value.font);
   return {
     santaHat: value.santaHat === true,
-    snow: value.snow === true,
-    snowOpacity:
-      typeof savedOpacity === 'number' && Number.isFinite(savedOpacity)
-        ? Math.min(100, Math.max(0, Math.round(savedOpacity)))
-        : DEFAULT_WINTER_PROFILE_DECORATIONS.snowOpacity,
     font: font || null,
   };
 }

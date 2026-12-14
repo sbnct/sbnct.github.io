@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Snowflake, Sparkles, X } from 'lucide-react';
-import type { Profile, WinterProfileDecorations, WinterProfileFont } from '../types';
+import { Sparkles, X } from 'lucide-react';
+import type { Profile, WinterProfileDecorations } from '../types';
 import {
+  areWinterDecorationsAvailable,
   normalizeWinterProfileDecorations,
   WINTER_DECORATIONS_LIMIT_LABEL,
   WINTER_PROFILE_FONTS,
@@ -83,6 +84,31 @@ export const WinterWelcomeModal: React.FC<WinterWelcomeModalProps> = ({
   );
 };
 
+interface WinterProfileNameProps {
+  name: string;
+  decorations?: WinterProfileDecorations | null;
+  className?: string;
+}
+
+export const WinterProfileName: React.FC<WinterProfileNameProps> = ({
+  name,
+  decorations,
+  className,
+}) => {
+  const font = areWinterDecorationsAvailable()
+    ? normalizeWinterProfileDecorations(decorations).font
+    : null;
+
+  return (
+    <span
+      className={className}
+      style={font ? { fontFamily: `"${font}", sans-serif` } : undefined}
+    >
+      {name}
+    </span>
+  );
+};
+
 interface WinterAvatarProps {
   avatarUrl: string;
   name: string;
@@ -132,43 +158,6 @@ export const WinterAvatar: React.FC<WinterAvatarProps> = ({
   );
 };
 
-interface WinterSnowfallProps {
-  opacity: number;
-  enabled?: boolean;
-}
-
-export const WinterSnowfall: React.FC<WinterSnowfallProps> = ({
-  opacity,
-  enabled = true,
-}) => {
-  if (!enabled) return null;
-
-  return (
-    <span
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      aria-hidden="true"
-      style={{ opacity: Math.min(100, Math.max(0, opacity)) / 100 }}
-    >
-      {Array.from({ length: 28 }, (_, index) => {
-        const diameter = 2 + (index % 4);
-        return (
-          <span
-            key={index}
-            className="winter-snowflake"
-            style={{
-              left: `${(index * 37 + 5) % 100}%`,
-              width: `${diameter}px`,
-              height: `${diameter}px`,
-              animationDelay: `-${(index * 1.7) % 12}s`,
-              animationDuration: `${8 + (index % 7)}s`,
-            }}
-          />
-        );
-      })}
-    </span>
-  );
-};
-
 interface WinterDecorationsModalProps {
   isOpen: boolean;
   profile: Pick<Profile, 'name' | 'username' | 'avatar_url' | 'bio'>;
@@ -193,7 +182,7 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
     if (!isOpen) return;
     setDraft(normalizeWinterProfileDecorations(value));
     setError(null);
-  }, [isOpen, value.santaHat, value.snow, value.snowOpacity, value.font]);
+  }, [isOpen, value.santaHat, value.font]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -225,11 +214,6 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
       setSaving(false);
     }
   };
-
-  const selectedFont: WinterProfileFont | null = draft.font;
-  const previewStyle = selectedFont
-    ? { fontFamily: `"${selectedFont}", sans-serif` }
-    : undefined;
 
   return (
     <ModalPortal>
@@ -273,9 +257,6 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
               className="winter-decoration-preview relative isolate overflow-hidden rounded-2xl border border-sky-200 bg-gradient-to-br from-slate-100 via-slate-50 to-sky-100 p-4"
               aria-label="Profile preview"
             >
-              {draft.snow && (
-                <WinterSnowfall opacity={draft.snowOpacity} />
-              )}
               <div className="relative z-10 flex items-center gap-3">
                 <WinterAvatar
                   avatarUrl={profile.avatar_url}
@@ -284,11 +265,11 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
                   size="preview"
                 />
                 <div className="min-w-0">
-                  <p
-                    className="truncate text-sm font-semibold text-[#0A0A0A]"
-                    style={previewStyle}
-                  >
-                    {profile.name}
+                  <p className="truncate text-sm font-semibold text-[#0A0A0A]">
+                    <WinterProfileName
+                      name={profile.name}
+                      decorations={draft}
+                    />
                   </p>
                   <p className="truncate text-xs text-[#737373]">@{profile.username}</p>
                   {profile.bio && (
@@ -323,47 +304,6 @@ export const WinterDecorationsModal: React.FC<WinterDecorationsModalProps> = ({
                   {draft.santaHat ? 'On' : 'Off'}
                 </span>
               </button>
-
-              <button
-                type="button"
-                aria-pressed={draft.snow}
-                onClick={() => updateDraft({ snow: !draft.snow })}
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-black/[0.08] px-3.5 text-left hover:bg-[#FAFAFA]"
-              >
-                <span className="flex items-center gap-2 text-sm font-medium text-[#0A0A0A]">
-                  <Snowflake className="h-4 w-4 text-sky-600" />
-                  Snowfall on profile
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                    draft.snow
-                      ? 'bg-sky-100 text-sky-800'
-                      : 'bg-[#F5F5F7] text-[#737373]'
-                  }`}
-                >
-                  {draft.snow ? 'On' : 'Off'}
-                </span>
-              </button>
-
-              <label className="block rounded-xl border border-black/[0.08] px-3.5 py-3">
-                <span className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-[#404040]">
-                  <span>Snow opacity</span>
-                  <span className="tabular-nums">{draft.snowOpacity}%</span>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={draft.snowOpacity}
-                  disabled={!draft.snow}
-                  onChange={(event) =>
-                    updateDraft({ snowOpacity: Number(event.target.value) })
-                  }
-                  aria-label="Snow opacity"
-                  className="min-h-8 w-full accent-sky-600 disabled:opacity-40"
-                />
-              </label>
 
               <label className="block rounded-xl border border-black/[0.08] px-3.5 py-3">
                 <span className="mb-2 block text-xs font-medium text-[#404040]">

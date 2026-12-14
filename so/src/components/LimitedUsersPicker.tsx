@@ -7,12 +7,20 @@ import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
 import { useTypingPlaceholder } from '../hooks/useTypingPlaceholder';
+import { WinterProfileName } from './WinterDecorations';
 
 const USER_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
 
 type PickedUser = Pick<
   Profile,
-  'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+  | 'id'
+  | 'name'
+  | 'username'
+  | 'avatar_url'
+  | 'winter_decorations'
+  | 'is_verified'
+  | 'banned_until'
+  | 'ban_reason'
 >;
 
 interface LimitedUsersPickerProps {
@@ -42,7 +50,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
     let active = true;
     supabase
       .from('profiles')
-      .select('id, name, username, avatar_url, is_verified, banned_until, ban_reason')
+      .select('id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason')
       .in('id', missingIds)
       .then(({ data }) => {
         if (!active || !data) return;
@@ -76,7 +84,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
         const pattern = `%${clean}%`;
         const { data } = await supabase
           .from('profiles')
-          .select('id, name, username, avatar_url, is_verified, banned_until, ban_reason')
+          .select('id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason')
           .neq('id', currentUserId)
           .or(`username.ilike.${pattern},name.ilike.${pattern}`)
           .limit(10);
@@ -245,7 +253,7 @@ export const LimitedUsersPicker: React.FC<LimitedUsersPickerProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <span className="text-xs font-medium text-[#0A0A0A] truncate">
-                          {u.name}
+                          <WinterProfileName name={u.name} decorations={u.winter_decorations} />
                         </span>
                         <VerifiedBadge username={u.username} isVerified={u.is_verified} />
                         <UserStatusBadges

@@ -15,6 +15,7 @@ import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
+import { WinterProfileName } from './WinterDecorations';
 
 interface AdminViewProps {
   onExitAdmin: () => void;
@@ -366,8 +367,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           id: photo.id,
                           title: photo.title,
                           image_url: photo.image_url,
-                          subtitle: author
-                            ? `${author.name} · @${author.username}`
+                          subtitleProfile: author
+                            ? {
+                                name: author.name,
+                                username: author.username,
+                                winter_decorations: author.winter_decorations,
+                              }
                             : undefined,
                         })
                       }
@@ -403,7 +408,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                 </span>
                               )}
                             </OnlineStatusAvatar>
-                            <span>{author.name}</span>
+                            <WinterProfileName
+                              name={author.name}
+                              decorations={author.winter_decorations}
+                            />
                             <VerifiedBadge
                               username={author.username}
                               isVerified={author.is_verified}

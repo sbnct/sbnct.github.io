@@ -24,7 +24,7 @@ import {
   Pencil,
   Search,
   Settings,
-  Snowflake,
+  Sparkles,
   SunMoon,
   Trash2,
   UserCheck,
@@ -83,7 +83,7 @@ import {
 import {
   WinterAvatar,
   WinterDecorationsModal,
-  WinterSnowfall,
+  WinterProfileName,
 } from './WinterDecorations';
 
 const PROFILE_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
@@ -263,6 +263,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       name: string;
       username: string;
       avatar_url: string;
+      winter_decorations?: Profile['winter_decorations'];
       banned_until?: string | null;
       ban_reason?: string | null;
     }>
@@ -273,6 +274,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       name: string;
       username: string;
       avatar_url: string;
+      winter_decorations?: Profile['winter_decorations'];
       banned_until?: string | null;
       ban_reason?: string | null;
     }>
@@ -292,13 +294,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const winterDecorations = winterDecorationsAvailable
     ? normalizeWinterProfileDecorations(profile?.winter_decorations)
     : DEFAULT_WINTER_PROFILE_DECORATIONS;
-  const showWinterSnow = winterDecorations.snow;
   const showWinterHat = winterDecorations.santaHat;
   const hasWinterDecoration =
-    showWinterSnow || showWinterHat || Boolean(winterDecorations.font);
-  const profileFontStyle = winterDecorations.font
-    ? { fontFamily: `"${winterDecorations.font}", sans-serif` }
-    : undefined;
+    showWinterHat || Boolean(winterDecorations.font);
   const editModal = useModalPresence(editOpen);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
@@ -315,6 +313,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       name: string;
       username: string;
       avatar_url: string;
+      winter_decorations?: Profile['winter_decorations'];
       is_verified?: boolean;
       banned_until?: string | null;
       ban_reason?: string | null;
@@ -421,7 +420,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             *,
             photos:photo_id (
               *,
-              profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
+              profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)
             )
           `
           )
@@ -756,12 +755,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       const [{ data: subRows, error: subErr }, restrRes] = await Promise.all([
         supabase
           .from('subscriptions')
-          .select('subscriber_id, profiles:subscriber_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
+          .select('subscriber_id, profiles:subscriber_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)')
           .eq('target_user_id', currentUserId)
           .order('created_at', { ascending: false }),
         supabase
           .from('subscription_restrictions')
-          .select('restricted_user_id, profiles:restricted_user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
+          .select('restricted_user_id, profiles:restricted_user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)')
           .eq('owner_id', currentUserId)
           .order('created_at', { ascending: false }),
       ]);
@@ -793,7 +792,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     try {
       const { data: followRows, error: followErr } = await supabase
         .from('subscriptions')
-        .select('target_user_id, profiles:target_user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)')
+        .select('target_user_id, profiles:target_user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)')
         .eq('subscriber_id', currentUserId)
         .order('created_at', { ascending: false });
 
@@ -836,6 +835,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     name: string;
     username: string;
     avatar_url: string;
+    winter_decorations?: Profile['winter_decorations'];
   }) => {
     if (!currentUserId || subscriberActionId) return;
     setSubscriberActionId(subUser.id);
@@ -863,6 +863,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     name: string;
     username: string;
     avatar_url: string;
+    winter_decorations?: Profile['winter_decorations'];
   }) => {
     if (!currentUserId || subscriberActionId) return;
     setSubscriberActionId(subUser.id);
@@ -1462,7 +1463,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="w-full min-h-[64px] rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 px-4 text-left transition-colors hover:from-rose-100 hover:via-amber-100 hover:to-sky-100 inline-flex items-center justify-between gap-4"
               >
                 <span className="flex items-center gap-3">
-                  <Snowflake className="h-4 w-4 shrink-0 text-sky-700" />
+                  <Sparkles className="h-4 w-4 shrink-0 text-sky-700" />
                   <span>
                     <span className="winter-decoration-title block text-sm font-medium text-[#0A0A0A]">
                       Decorations
@@ -1525,9 +1526,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             : ''
         }`}
       >
-        {showWinterSnow && (
-          <WinterSnowfall opacity={winterDecorations.snowOpacity} />
-        )}
         <div className="relative z-10 flex items-start gap-5">
           <OnlineStatusAvatar userId={profile.id}>
             <WinterAvatar
@@ -1542,9 +1540,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="flex items-center gap-1.5">
                 <h1
                   className="text-xl sm:text-2xl font-semibold text-[#0A0A0A] tracking-tight"
-                  style={profileFontStyle}
                 >
-                  {profile.name}
+                  <WinterProfileName
+                    name={profile.name}
+                    decorations={winterDecorations}
+                  />
                 </h1>
                 <VerifiedBadge
                   username={profile.username}
@@ -1775,7 +1775,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   id: p.id,
                   title: p.title,
                   image_url: p.image_url,
-                  subtitle: `${profile.name} · @${profile.username}`,
+                  subtitleProfile: {
+                    name: profile.name,
+                    username: profile.username,
+                    winter_decorations: profile.winter_decorations,
+                  },
                 }));
                 return publicPhotos.map((photo, idx) => (
                   <div key={photo.id} className="group relative flex flex-col">
@@ -2185,8 +2189,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     id: p.id,
                     title: p.title,
                     image_url: p.image_url,
-                    subtitle: p.profiles
-                      ? `${p.profiles.name} · @${p.profiles.username}`
+                    subtitleProfile: p.profiles
+                      ? {
+                          name: p.profiles.name,
+                          username: p.profiles.username,
+                          winter_decorations: p.profiles.winter_decorations,
+                        }
                       : undefined,
                   };
                 });
@@ -2771,7 +2779,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             <div className="min-w-0">
                               <div className="flex items-center gap-1">
                                 <p className="text-xs font-semibold text-[#0A0A0A] truncate group-hover:underline">
-                                  {subUser.name}
+                                  <WinterProfileName
+                                    name={subUser.name}
+                                    decorations={subUser.winter_decorations}
+                                  />
                                 </p>
                                 <VerifiedBadge username={subUser.username} />
                                 <UserStatusBadges
@@ -2888,7 +2899,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1">
                                     <p className="text-xs font-semibold text-[#0A0A0A] truncate group-hover:underline">
-                                      {u.name}
+                                      <WinterProfileName
+                                        name={u.name}
+                                        decorations={u.winter_decorations}
+                                      />
                                     </p>
                                     <VerifiedBadge
                                       username={u.username}
@@ -2963,7 +2977,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1">
                               <p className="text-xs font-semibold text-[#0A0A0A] truncate group-hover:underline">
-                                {user.name}
+                                <WinterProfileName
+                                  name={user.name}
+                                  decorations={user.winter_decorations}
+                                />
                               </p>
                               <VerifiedBadge username={user.username} />
                               <UserStatusBadges

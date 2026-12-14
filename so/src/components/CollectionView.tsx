@@ -32,13 +32,21 @@ import { ResilientImage } from './ResilientImage';
 import { VerifiedBadge } from './VerifiedBadge';
 import { UserStatusBadges } from './UserStatusBadges';
 import { OnlineStatusAvatar } from './OnlineStatusAvatar';
+import { WinterProfileName } from './WinterDecorations';
 import { AddPhotoModal } from './AddPhotoModal';
 import { syncAndNotifyAchievements } from '../lib/achievements';
 
 interface CollectionWithAuthor extends Collection {
   profiles?: Pick<
     Profile,
-    'id' | 'name' | 'username' | 'avatar_url' | 'is_verified' | 'banned_until' | 'ban_reason'
+    | 'id'
+    | 'name'
+    | 'username'
+    | 'avatar_url'
+    | 'winter_decorations'
+    | 'is_verified'
+    | 'banned_until'
+    | 'ban_reason'
   > | null;
 }
 
@@ -83,7 +91,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
+          profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)
         `
         )
         .eq('id', collectionId)
@@ -138,7 +146,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         .select(
           `
           *,
-          profiles:user_id (id, name, username, avatar_url, is_verified, banned_until, ban_reason)
+          profiles:user_id (id, name, username, avatar_url, winter_decorations, is_verified, banned_until, ban_reason)
         `
         )
         .contains('collection_ids', [collectionId])
@@ -388,7 +396,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 )}
               </OnlineStatusAvatar>
               <span className="text-xs font-medium text-[#0A0A0A] group-hover:underline">
-                {author.name}
+                <WinterProfileName name={author.name} decorations={author.winter_decorations} />
               </span>
               <VerifiedBadge
                 username={author.username}
@@ -422,9 +430,14 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               id: p.id,
               title: p.title,
               image_url: p.image_url,
-              subtitle: p.profiles
-                ? `${p.profiles.name} · @${p.profiles.username}`
-                : collection.name,
+              subtitleProfile: p.profiles
+                ? {
+                    name: p.profiles.name,
+                    username: p.profiles.username,
+                    winter_decorations: p.profiles.winter_decorations,
+                  }
+                : undefined,
+              subtitle: p.profiles ? undefined : collection.name,
             }));
 
             return photos.map((photo, idx) => (

@@ -1158,7 +1158,8 @@ SELECT
   p.profile_privacy,
   CASE WHEN public.can_view_profile(p.id) THEN p.banned_until END AS banned_until,
   CASE WHEN public.can_view_profile(p.id) THEN p.ban_reason ELSE '' END AS ban_reason,
-  CASE WHEN public.can_view_profile(p.id) THEN p.created_at END AS created_at
+  CASE WHEN public.can_view_profile(p.id) THEN p.created_at END AS created_at,
+  CASE WHEN public.can_view_profile(p.id) THEN p.winter_decorations END AS winter_decorations
 FROM public.profiles p
 WHERE public.can_view_profile(p.id)
    OR (
