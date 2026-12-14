@@ -264,6 +264,24 @@ html.dark-theme .online-status-indicator {
   animation: tabPanelIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@keyframes winterSnowfall {
+  from {
+    transform: translate3d(0, -12px, 0);
+  }
+  to {
+    transform: translate3d(24px, 140px, 0);
+  }
+}
+
+.winter-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 255 255 / 100%), rgb(219 234 254 / 80%));
+  box-shadow: 0 0 4px rgb(255 255 255 / 75%);
+  animation: winterSnowfall linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-modal-backdrop,
   .animate-modal-pop,
@@ -275,7 +293,8 @@ html.dark-theme .online-status-indicator {
   .cinema-modal,
   .animate-popover-in,
   .animate-popover-out,
-  .animate-tab-panel {
+  .animate-tab-panel,
+  .winter-snowflake {
     animation: none;
   }
 }

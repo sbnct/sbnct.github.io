@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { ModalPortal, useModalPresence } from './ModalPortal';
 
-export const APP_VERSION = 'v1.4.1';
+export const APP_VERSION = 'v1.4.2';
 
 interface RoadmapRelease {
   version: string;
@@ -13,9 +13,14 @@ interface RoadmapRelease {
 
 const RELEASES: RoadmapRelease[] = [
   {
+    version: 'v1.4.2',
+    date: '12 Dec 2026',
+    latest: true,
+    items: ['Winter decorations (beta)'],
+  },
+  {
     version: 'v1.4.1',
     date: '14 Dec 2026',
-    latest: true,
     items: [
       'Ability to store a photo in several collections',
       'Retouch fixes',

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   email text NOT NULL,
   bio text NOT NULL DEFAULT '',
   avatar_url text NOT NULL DEFAULT '',
+  winter_decorations jsonb,
   is_verified boolean NOT NULL DEFAULT false,
   banned_until timestamptz,
   ban_reason text NOT NULL DEFAULT '',
@@ -22,6 +23,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS is_verified boolean NOT NULL DEFAULT false;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS winter_decorations jsonb;
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS banned_until timestamptz;
 ALTER TABLE public.profiles

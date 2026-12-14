@@ -27,6 +27,19 @@ export interface PhotoEditState {
   };
 }
 
+export type WinterProfileFont =
+  | 'Edu VIC WA NT Hand'
+  | 'Bitcount Grid Double'
+  | 'Shizuru'
+  | 'Do Hyeon';
+
+export interface WinterProfileDecorations {
+  santaHat: boolean;
+  snow: boolean;
+  snowOpacity: number;
+  font: WinterProfileFont | null;
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -34,6 +47,7 @@ export interface Profile {
   email: string;
   bio: string;
   avatar_url: string;
+  winter_decorations?: WinterProfileDecorations | null;
   is_verified?: boolean;
   profile_privacy?: ProfilePrivacy;
   banned_until?: string | null;

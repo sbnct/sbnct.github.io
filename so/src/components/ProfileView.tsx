@@ -24,6 +24,7 @@ import {
   Pencil,
   Search,
   Settings,
+  Snowflake,
   SunMoon,
   Trash2,
   UserCheck,
@@ -46,6 +47,7 @@ import {
   ProfileDirectoryEntry,
   ProfilePrivacy,
   SavedPhotoItem,
+  WinterProfileDecorations,
 } from '../types';
 import {
   canAccessLimited,
@@ -72,6 +74,17 @@ import {
   getPhotoAssetStoragePaths,
   saveRetouchedPhoto,
 } from '../lib/photoStorage';
+import {
+  areWinterDecorationsAvailable,
+  DEFAULT_WINTER_PROFILE_DECORATIONS,
+  normalizeWinterProfileDecorations,
+  WINTER_DECORATIONS_LIMIT_LABEL,
+} from '../lib/winterDecorations';
+import {
+  WinterAvatar,
+  WinterDecorationsModal,
+  WinterSnowfall,
+} from './WinterDecorations';
 
 const PROFILE_SEARCH_PLACEHOLDERS = ['alex', 'morgan', 'jordan'];
 type ProfilePhotoAction =
@@ -151,6 +164,8 @@ interface ProfileViewProps {
   onSignOut?: () => void;
   onShowToast?: (msg: string) => void;
   refreshKey: number;
+  openWinterDecorationsRequest: boolean;
+  onWinterDecorationsRequestHandled: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -173,6 +188,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onSignOut,
   onShowToast,
   refreshKey,
+  openWinterDecorationsRequest,
+  onWinterDecorationsRequestHandled,
 }) => {
   const effectiveUserId = targetUserId || currentUserId;
   const isOwnProfile = Boolean(
@@ -229,6 +246,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [interfaceSettingsOpen, setInterfaceSettingsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [landingPageOpen, setLandingPageOpen] = useState(false);
+  const [winterDecorationsOpen, setWinterDecorationsOpen] = useState(false);
+  const [winterDecorationsAvailable, setWinterDecorationsAvailable] = useState(
+    areWinterDecorationsAvailable
+  );
   const [profilePrivacyDraft, setProfilePrivacyDraft] =
     useState<ProfilePrivacy>('public');
   const [privacySaving, setPrivacySaving] = useState(false);
@@ -268,6 +289,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const interfaceSettingsModal = useModalPresence(interfaceSettingsOpen);
   const moreModal = useModalPresence(moreOpen);
   const landingPageModal = useModalPresence(landingPageOpen);
+  const winterDecorations = winterDecorationsAvailable
+    ? normalizeWinterProfileDecorations(profile?.winter_decorations)
+    : DEFAULT_WINTER_PROFILE_DECORATIONS;
+  const showWinterSnow = winterDecorations.snow;
+  const showWinterHat = winterDecorations.santaHat;
+  const profileFontStyle = winterDecorations.font
+    ? { fontFamily: `"${winterDecorations.font}", sans-serif` }
+    : undefined;
   const editModal = useModalPresence(editOpen);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
@@ -505,6 +534,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [effectiveUserId, currentUserId, isOwnProfile, onShowToast]);
 
   useEffect(() => {
+    if (!winterDecorationsAvailable) return;
+    const intervalId = window.setInterval(() => {
+      if (!areWinterDecorationsAvailable()) {
+        setWinterDecorationsAvailable(false);
+        setWinterDecorationsOpen(false);
+      }
+    }, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [winterDecorationsAvailable]);
+
+  useEffect(() => {
     setActiveTab('photos');
   }, [effectiveUserId]);
 
@@ -599,6 +639,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     interfaceSettingsOpen,
     moreOpen,
     landingPageOpen,
+  ]);
+
+  useEffect(() => {
+    if (!openWinterDecorationsRequest || !isOwnProfile) return;
+    if (!areWinterDecorationsAvailable()) {
+      onShowToast?.('Winter decorations are no longer available.');
+      onWinterDecorationsRequestHandled();
+      return;
+    }
+    setSettingsOpen(true);
+    setWinterDecorationsOpen(true);
+    onWinterDecorationsRequestHandled();
+  }, [
+    isOwnProfile,
+    onShowToast,
+    onWinterDecorationsRequestHandled,
+    openWinterDecorationsRequest,
   ]);
 
   useEffect(() => {
@@ -1105,6 +1162,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     );
   };
 
+  const handleSaveWinterDecorations = async (
+    decorations: WinterProfileDecorations
+  ) => {
+    if (!currentUserId || !profile || !isOwnProfile) {
+      throw new Error('You must be signed in to change profile decorations.');
+    }
+    if (!areWinterDecorationsAvailable()) {
+      throw new Error('Winter decorations are no longer available.');
+    }
+
+    const savedDecorations = normalizeWinterProfileDecorations(decorations);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ winter_decorations: savedDecorations })
+      .eq('id', currentUserId);
+    if (error) {
+      throw new Error(`Could not save your profile decorations: ${error.message}`);
+    }
+
+    setProfile((current) =>
+      current ? { ...current, winter_decorations: savedDecorations } : current
+    );
+    setWinterDecorationsOpen(false);
+    onProfileUpdated();
+    onShowToast?.('Winter decorations saved.');
+  };
+
   const handleSaveProfilePrivacy = async () => {
     if (!currentUserId || !profile || privacySaving) return;
     setPrivacySaving(true);
@@ -1283,7 +1367,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     isSubscribed;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div
+      className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10"
+      style={!settingsOpen ? profileFontStyle : undefined}
+    >
       {settingsOpen && isOwnProfile ? (
         <section className="max-w-2xl mx-auto space-y-6 animate-tab-panel">
           <div className="flex items-center gap-3">
@@ -1369,6 +1456,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
             </button>
 
+            {winterDecorationsAvailable && (
+              <button
+                type="button"
+                onClick={() => setWinterDecorationsOpen(true)}
+                className="w-full min-h-[64px] rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 px-4 text-left transition-colors hover:from-rose-100 hover:via-amber-100 hover:to-sky-100 inline-flex items-center justify-between gap-4"
+              >
+                <span className="flex items-center gap-3">
+                  <Snowflake className="h-4 w-4 shrink-0 text-sky-700" />
+                  <span>
+                    <span className="block text-sm font-medium text-[#0A0A0A]">
+                      Decorations
+                    </span>
+                    <span className="mt-0.5 block text-xs text-[#737373]">
+                      {WINTER_DECORATIONS_LIMIT_LABEL}
+                    </span>
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-lg text-[#737373]">›</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
@@ -1411,21 +1519,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* Profile Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-8 border-b border-black/[0.08]">
-        <div className="flex items-start gap-5">
+      <div
+        className={`relative isolate flex flex-col justify-between gap-6 border-b border-black/[0.08] pb-8 sm:flex-row sm:items-start ${
+          showWinterSnow
+            ? 'rounded-3xl bg-gradient-to-br from-sky-50/60 via-white/80 to-rose-50/50 p-3 sm:p-4'
+            : ''
+        }`}
+      >
+        {showWinterSnow && (
+          <WinterSnowfall opacity={winterDecorations.snowOpacity} />
+        )}
+        <div className="relative z-10 flex items-start gap-5">
           <OnlineStatusAvatar userId={profile.id}>
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={profile.name}
-                referrerPolicy="no-referrer"
-                className="w-20 h-20 rounded-full object-cover border border-black/[0.08] shrink-0"
-              />
-            ) : (
-              <span className="w-20 h-20 rounded-full bg-[#0A0A0A] text-white text-xl font-medium flex items-center justify-center shrink-0">
-                {getInitials(profile.name)}
-              </span>
-            )}
+            <WinterAvatar
+              avatarUrl={profile.avatar_url}
+              name={profile.name}
+              santaHat={showWinterHat}
+            />
           </OnlineStatusAvatar>
 
           <div className="space-y-2 min-w-0">
@@ -1487,7 +1597,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="relative z-10 flex flex-wrap items-center gap-2 shrink-0">
           {isOwnProfile ? (
             <>
               <PWAInstallButton compact />
@@ -3013,6 +3123,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           }
         />
       )}
+      <WinterDecorationsModal
+        isOpen={winterDecorationsOpen && isOwnProfile && winterDecorationsAvailable}
+        profile={profile}
+        value={winterDecorations}
+        onClose={() => setWinterDecorationsOpen(false)}
+        onSave={handleSaveWinterDecorations}
+      />
       <AchievementDetailModal
         status={selectedBadge}
         onClose={() => setSelectedBadge(null)}

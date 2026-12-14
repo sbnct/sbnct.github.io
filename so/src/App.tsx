@@ -16,10 +16,15 @@ import { AuthView } from './components/AuthView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { AdminView } from './components/AdminView';
 import { LandingView } from './components/LandingView';
+import { WinterWelcomeModal } from './components/WinterDecorations';
 import { OnlineStatusContext } from './components/OnlineStatusAvatar';
 import { syncAndNotifyAchievements } from './lib/achievements';
 import { fetchUnreadNotificationsCount } from './lib/notifications';
 import { formatBanPeriod } from './lib/utils';
+import {
+  areWinterDecorationsAvailable,
+  WINTER_UPDATE_VERSION,
+} from './lib/winterDecorations';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -76,10 +81,15 @@ interface CinemaState {
 const DEFAULT_TAB_STORAGE_PREFIX = 'startorigin:default-tab:';
 const DEFAULT_TAB_VALUES: NavTab[] = ['add', 'feed', 'search', 'gallery', 'profile'];
 const THEME_STORAGE_PREFIX = 'startorigin:theme:';
+const WINTER_WELCOME_STORAGE_PREFIX = 'startorigin:winter-welcome:';
 type ThemeMode = 'light' | 'dark';
 
 function isDefaultTab(value: string | null): value is NavTab {
   return DEFAULT_TAB_VALUES.some((tab) => tab === value);
+}
+
+function getWinterWelcomeStorageKey(visitorId: string): string {
+  return `${WINTER_WELCOME_STORAGE_PREFIX}${WINTER_UPDATE_VERSION}:${visitorId}`;
 }
 
 function isAdminPath(): boolean {
@@ -162,6 +172,9 @@ function AppContent() {
   const [cinemaState, setCinemaState] = useState<CinemaState | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
+  const [winterWelcomeOpen, setWinterWelcomeOpen] = useState(false);
+  const [winterWelcomePending, setWinterWelcomePending] = useState(false);
+  const [winterDecorationsRequest, setWinterDecorationsRequest] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
@@ -301,6 +314,44 @@ function AppContent() {
       showToast('Could not load your default tab setting.');
     }
   }, [authReady, session?.user?.id, showToast]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (isAdminRoute || !areWinterDecorationsAvailable()) {
+      setWinterWelcomeOpen(false);
+      return;
+    }
+    if (session?.user?.id && winterWelcomePending) {
+      setWinterWelcomeOpen(false);
+      return;
+    }
+
+    const visitorId = session?.user?.id || 'guest';
+    try {
+      setWinterWelcomeOpen(
+        !window.localStorage.getItem(getWinterWelcomeStorageKey(visitorId))
+      );
+    } catch {
+      setWinterWelcomeOpen(true);
+      showToast('Could not read the winter welcome setting.');
+    }
+  }, [
+    authReady,
+    isAdminRoute,
+    session?.user?.id,
+    showToast,
+    winterWelcomePending,
+  ]);
+
+  useEffect(() => {
+    if (!winterWelcomeOpen) return;
+    const intervalId = window.setInterval(() => {
+      if (!areWinterDecorationsAvailable()) {
+        setWinterWelcomeOpen(false);
+      }
+    }, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [winterWelcomeOpen]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -464,6 +515,31 @@ function AppContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const dismissWinterWelcome = () => {
+    const visitorId = session?.user?.id || 'guest';
+    try {
+      window.localStorage.setItem(getWinterWelcomeStorageKey(visitorId), 'seen');
+    } catch {
+      showToast('Could not save the winter welcome setting.');
+    }
+    setWinterWelcomeOpen(false);
+  };
+
+  const handleWinterWelcomeWhere = () => {
+    dismissWinterWelcome();
+    if (session?.user?.id) {
+      setWinterDecorationsRequest(true);
+      handleSelectTab('profile');
+      return;
+    }
+    setWinterWelcomePending(true);
+    openAuth('signin');
+  };
+
+  const handleWinterDecorationsRequestHandled = useCallback(() => {
+    setWinterDecorationsRequest(false);
+  }, []);
+
   const handleDefaultTabChange = (tab: NavTab) => {
     const userId = session?.user?.id;
     if (!userId) return;
@@ -596,12 +672,44 @@ function AppContent() {
     !currentRoute.collectionId &&
     !currentRoute.profileUserId;
 
-  const handleAuthSuccess = () => {
+  const handleAuthSuccess = async () => {
     setAuthModalOpen(false);
-    if (!hasDeepLinkParam()) {
+    if (winterWelcomePending) {
+      let userId: string | undefined;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw new Error(error.message);
+        userId = data.session?.user?.id;
+        if (!userId) throw new Error('No signed-in account was found.');
+      } catch (sessionError) {
+        const message =
+          sessionError instanceof Error
+            ? sessionError.message
+            : 'Could not verify the signed-in account.';
+        showToast(`Could not open winter decorations: ${message}`);
+        setWinterWelcomePending(false);
+        return;
+      }
+      try {
+        window.localStorage.setItem(
+          getWinterWelcomeStorageKey(userId),
+          'seen'
+        );
+      } catch {
+        showToast('Could not save the winter welcome setting.');
+      }
+      setWinterWelcomePending(false);
+      setWinterDecorationsRequest(true);
+      setRouteStack([{ tab: 'profile' }]);
+    } else if (!hasDeepLinkParam()) {
       setRouteStack([{ tab: 'add' }]);
     }
     bumpRefresh();
+  };
+
+  const handleCloseAuth = () => {
+    setAuthModalOpen(false);
+    setWinterWelcomePending(false);
   };
 
   if (showLanding) {
@@ -620,9 +728,14 @@ function AppContent() {
             <AuthView
               initialMode={authInitialMode}
               onSuccess={handleAuthSuccess}
-              onClose={() => setAuthModalOpen(false)}
+              onClose={handleCloseAuth}
             />
           )}
+          <WinterWelcomeModal
+            isOpen={winterWelcomeOpen}
+            onClose={dismissWinterWelcome}
+            onWhere={handleWinterWelcomeWhere}
+          />
           <OfflineIndicator />
           {toastMessage && (
             <div
@@ -699,6 +812,8 @@ function AppContent() {
           onSignOut={handleSignOut}
           onShowToast={showToast}
           refreshKey={refreshKey}
+          openWinterDecorationsRequest={winterDecorationsRequest}
+          onWinterDecorationsRequestHandled={handleWinterDecorationsRequestHandled}
         />
       );
     }
@@ -790,6 +905,8 @@ function AppContent() {
             onSignOut={handleSignOut}
             onShowToast={showToast}
             refreshKey={refreshKey}
+            openWinterDecorationsRequest={winterDecorationsRequest}
+            onWinterDecorationsRequestHandled={handleWinterDecorationsRequestHandled}
           />
         );
     }
@@ -851,9 +968,15 @@ function AppContent() {
         <AuthView
           initialMode={authInitialMode}
           onSuccess={handleAuthSuccess}
-          onClose={() => setAuthModalOpen(false)}
+          onClose={handleCloseAuth}
         />
       )}
+
+      <WinterWelcomeModal
+        isOpen={winterWelcomeOpen}
+        onClose={dismissWinterWelcome}
+        onWhere={handleWinterWelcomeWhere}
+      />
 
       <OfflineIndicator />
 
