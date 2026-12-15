@@ -295,8 +295,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     ? normalizeWinterProfileDecorations(profile?.winter_decorations)
     : DEFAULT_WINTER_PROFILE_DECORATIONS;
   const showWinterHat = winterDecorations.santaHat;
-  const hasWinterDecoration =
-    showWinterHat || Boolean(winterDecorations.font);
   const editModal = useModalPresence(editOpen);
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
@@ -1520,13 +1518,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Profile Header */}
       <div
-        className={`relative isolate flex flex-col justify-between gap-6 border-b border-black/[0.08] pb-8 sm:flex-row sm:items-start ${
-          hasWinterDecoration
-            ? 'winter-profile-header rounded-3xl bg-gradient-to-br from-slate-100 via-slate-50 to-sky-100 p-3 sm:p-4'
-            : ''
-        }`}
+        className="flex flex-col justify-between gap-6 border-b border-black/[0.08] pb-8 sm:flex-row sm:items-start"
       >
-        <div className="relative z-10 flex items-start gap-5">
+        <div className="flex items-start gap-5">
           <OnlineStatusAvatar userId={profile.id}>
             <WinterAvatar
               avatarUrl={profile.avatar_url}
@@ -1599,7 +1593,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isOwnProfile ? (
             <>
               <PWAInstallButton compact />
