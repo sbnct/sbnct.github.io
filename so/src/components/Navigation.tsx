@@ -325,7 +325,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-black/[0.08] pb-safe [transform:translateZ(0)]"
+        className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-3 right-3 z-50 rounded-2xl border border-black/[0.08] bg-white/95 shadow-xl backdrop-blur-xl [transform:translateZ(0)]"
       >
         <div className="relative grid grid-cols-5 items-center h-16 px-1">
           {activeMobileIndex >= 0 && (
