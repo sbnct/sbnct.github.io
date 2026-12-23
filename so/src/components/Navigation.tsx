@@ -123,7 +123,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
       {/* Desktop Collapsible Left Sidebar */}
       {!sidebarHidden && (
-        <aside className="hidden md:flex flex-col justify-between w-64 shrink-0 border-r border-black/[0.08] bg-white h-screen sticky top-0 px-5 py-7">
+        <aside className="hidden md:flex flex-col justify-between w-64 shrink-0 m-3 h-[calc(100vh-1.5rem)] sticky top-3 rounded-[2rem] border border-black/[0.08] bg-white px-5 py-7 shadow-sm">
           <div>
             <div className="flex items-center justify-between gap-2 px-2 mb-8">
               <button
@@ -178,7 +178,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                     type="button"
                     onClick={() => selectTab(item.id)}
                     aria-label={isProtected ? `Sign in to open ${item.label}` : item.label}
-                    className={`relative z-10 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3.5 text-sm transition-colors duration-200 whitespace-nowrap shrink-0 ${
+                    className={`relative z-10 w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl flex items-center gap-3.5 text-sm transition-colors duration-200 whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'text-white font-medium'
                         : isAdd
@@ -217,7 +217,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               aria-label={
                 !isAuthenticated ? 'Sign in to view notifications' : 'Notifications'
               }
-              className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-sm transition-colors duration-200 whitespace-nowrap shrink-0 ${
+              className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-sm transition-colors duration-200 whitespace-nowrap shrink-0 ${
                 activeTab === 'notifications'
                   ? 'bg-[#0A0A0A] text-white font-medium'
                   : 'text-[#525252] hover:text-[#0A0A0A] hover:bg-[#F5F5F7] font-normal'
@@ -325,7 +325,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-3 right-3 z-50 rounded-2xl border border-black/[0.08] bg-white/95 shadow-xl backdrop-blur-xl [transform:translateZ(0)]"
+        className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-3 right-3 z-50 rounded-[2rem] border border-black/[0.08] bg-white/95 shadow-xl backdrop-blur-xl [transform:translateZ(0)]"
       >
         <div className="relative grid grid-cols-5 items-center h-16 px-1">
           {activeMobileIndex >= 0 && (
